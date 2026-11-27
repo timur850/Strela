@@ -588,6 +588,15 @@ export default {
   },
 
   async fetch(req, env) {
+    try { return await this._fetch(req, env); }
+    catch (e) {   // любая необработанная ошибка → JSON, а не HTML-страница Cloudflare (иначе мини-апп пишет «Нет связи с сервером»)
+      console.log("fetch error", e);
+      const m = String((e && e.message) || e).slice(0, 160);
+      return json({ ok: false, err: "Ошибка сервера: " + m }, 500);
+    }
+  },
+
+  async _fetch(req, env) {
     env = withCfg(env);
     const url = new URL(req.url), origin = url.origin, path = url.pathname;
     await botName(env).catch(() => "");
