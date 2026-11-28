@@ -375,6 +375,32 @@ export class Game {
   }
   isStaffId(id) { return !!this.staff && this.staff.has(String(id)); }
 
+  // ── награда за активность в чате: 15 ★ за каждые 200 засчитанных сообщений ──
+  async chatMsg(uid, name, d) {
+    const STEP = 200, RWD = 15, MIN_LEN = 3, GAP = 5000, GAP_MAX = 2, REP_WIN = 10 * 60e3, REP_MAX = 4, MUTE_AT = 10;
+    const now = Date.now(), key = "cm:" + uid;
+    const c = (await this.s.get(key)) || { n: 0, paid: 0, rec: [], rep: {} };
+    c.rec = (c.rec || []).filter(t => now - t < GAP); c.rec.push(now);   // быстрые сообщения: в окне 5 с засчитываются 2, 3-е и дальше нет
+    const text = String(d.text || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (text.length < MIN_LEN) return { ok: true, counted: false };
+    // одинаковые сообщения за последние 10 минут (храним не больше 20 разных текстов)
+    for (const k of Object.keys(c.rep)) { c.rep[k] = c.rep[k].filter(t => now - t < REP_WIN); if (!c.rep[k].length) delete c.rep[k]; }
+    const arr = c.rep[text] || (c.rep[text] = []); arr.push(now);
+    const keys = Object.keys(c.rep); if (keys.length > 20) for (const k of keys.slice(0, keys.length - 20)) delete c.rep[k];
+    if (arr.length > MUTE_AT) { c.rep[text] = []; await this.s.put(key, c); return { ok: true, counted: false, mute: true }; }
+    if (arr.length > REP_MAX || c.rec.length > GAP_MAX) { await this.s.put(key, c); return { ok: true, counted: false }; }
+    c.n++;
+    let got = 0;
+    while (c.n >= (c.paid + 1) * STEP) { c.paid++; got += RWD; }
+    await this.s.put(key, c);
+    if (got) {
+      const u = await this.user(uid, name); this.uid = uid; this.isStaff = this.isStaffId(uid);
+      u.bal += got; this.hist(u, { k: "dep", m: "bonus", a: got });
+      await this.stat("chat", got); await this.gday(0, got, "bonus");
+      await this.s.put("u:" + uid, u);
+    }
+    return { ok: true, counted: true, got, n: c.n };
+  }
   async run(op, uid, name, d, isAdmin) {
     await this.init();
     uid = String(uid);
@@ -395,6 +421,7 @@ export class Game {
       if (u && u.nick) { u.nick = null; await this.s.put("u:" + d.id, u); return { ok: true, dropped: true }; }
       return { ok: true };
     }
+    if (op === "chat_msg") return this.chatMsg(uid, name, d || {});   // сообщение в чате игроков: +CHAT_RWD ★ за каждые CHAT_STEP засчитанных
     if (op === "nick_ok") { await this.s.put("nk:" + d.id, Date.now() + 4 * 36e5); return { ok: true }; }
     if (op === "remind_due") {                    // кому пора напомнить про бесплатный кейс (вызывает только cron)
       if (this.st.remind === false) return { ok: true, ids: [] };

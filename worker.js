@@ -493,6 +493,15 @@ async function handleUpdate(env, origin, upd) {
     return;
   }
   const msg = upd.message; if (!msg || !msg.text) return;
+  // чат игроков: считаем сообщения, награда +15 ★ за каждые 200, мут за спам (бот в чате молчит)
+  if (msg.chat && msg.from && !msg.from.is_bot && CONFIG.CHAT && String(msg.chat.username || "").toLowerCase() === CONFIG.CHAT.toLowerCase()) {
+    if (!msg.text.startsWith("/")) {
+      const r = await op(env, "chat_msg", msg.from.id, uname(msg.from), { text: msg.text });
+      if (r && r.mute) await tg(env, "restrictChatMember", { chat_id: msg.chat.id, user_id: msg.from.id, until_date: Math.floor(Date.now() / 1000) + 3600, permissions: { can_send_messages: false } }).catch(() => {});
+      if (r && r.got) await tg(env, "sendMessage", { chat_id: msg.from.id, text: "🎉 +" + r.got + " ★ на баланс за активность в чате" }).catch(() => {});
+    }
+    return;
+  }
   // запоминаем чат владельца, чтобы присылать ему заявки на вывод
   if (msg.from && isOwner(msg.from.username) && msg.chat.type === "private") await putKey(env, "ownerchat:" + msg.from.username.toLowerCase(), String(msg.chat.id));
   const chat = msg.chat.id, cmd = msg.text.split(/\s/)[0].split("@")[0];

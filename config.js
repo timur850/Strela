@@ -4,6 +4,7 @@ export const CONFIG = {
   OWNERS: ["PODONOK_UC_1", "Sdelka_ton", "StrelaCase_bot_support"],   // владельцы админки (username без @)
   SUPPORT: "@StrelaCase_bot_support",                 // контакт поддержки
   GIFT_ACC: "StrelaCase_bot_support",                   // аккаунт, куда игроки отправляют подарки (без @)
+  CHAT: "StrelaCase_Chat",                    // чат игроков (username без @): +15 ★ за каждые 200 сообщений; пусто = выключено
   BOT_TOKEN: "",                            // пусто = берётся секрет BOT_TOKEN из Cloudflare
   // бесплатный кейс (раз в 24 ч): сначала поделиться ссылкой в N чатов и подписаться на канал. Меняется в админке
   FREE_GATE: { on: false, shares: 3, channel: "", hours: 24 },
