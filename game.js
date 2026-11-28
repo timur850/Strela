@@ -377,7 +377,7 @@ export class Game {
 
   // ── награда за активность в чате: 15 ★ за каждые 200 засчитанных сообщений ──
   async chatMsg(uid, name, d) {
-    const STEP = 200, RWD = 15, MIN_LEN = 3, GAP = 5000, GAP_MAX = 2, REP_WIN = 10 * 60e3, REP_MAX = 4, MUTE_AT = 10;
+    const STEP = 200, RWD = 15, MIN_LEN = 1, GAP = 5000, GAP_MAX = 2, REP_WIN = 10 * 60e3, REP_MAX = 4, MUTE_AT = 10;
     const now = Date.now(), key = "cm:" + uid;
     const c = (await this.s.get(key)) || { n: 0, paid: 0, rec: [], rep: {} };
     c.rec = (c.rec || []).filter(t => now - t < GAP); c.rec.push(now);   // быстрые сообщения: в окне 5 с засчитываются 2, 3-е и дальше нет
