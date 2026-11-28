@@ -422,6 +422,12 @@ export class Game {
       return { ok: true };
     }
     if (op === "chat_msg") return this.chatMsg(uid, name, d || {});   // сообщение в чате игроков: +CHAT_RWD ★ за каждые CHAT_STEP засчитанных
+    if (op === "chat_info") {                      // /zvezda в чате: сколько сообщений осталось до награды (не чаще раза в 30 с)
+      const key = "cm:" + uid, c = (await this.s.get(key)) || { n: 0, paid: 0, rec: [], rep: {} }, now = Date.now();
+      if (now - (c.cmd || 0) < 30000) return { ok: true, quiet: true };
+      c.cmd = now; await this.s.put(key, c);
+      return { ok: true, n: c.n, paid: c.paid, left: (c.paid + 1) * 200 - c.n };
+    }
     if (op === "nick_ok") { await this.s.put("nk:" + d.id, Date.now() + 4 * 36e5); return { ok: true }; }
     if (op === "remind_due") {                    // кому пора напомнить про бесплатный кейс (вызывает только cron)
       if (this.st.remind === false) return { ok: true, ids: [] };
