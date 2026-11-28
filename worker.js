@@ -498,6 +498,7 @@ async function handleUpdate(env, origin, upd) {
     if (/^\/zvezda(@\S+)?(\s|$)/i.test(msg.text)) {
       const r = await op(env, "chat_info", msg.from.id, uname(msg.from), {});
       if (r && r.ok && !r.quiet && typeof r.left === "number") await tg(env, "sendMessage", { chat_id: msg.chat.id, reply_to_message_id: msg.message_id, text: "⭐ До +15 ★ осталось сообщений: " + r.left + "\nЗасчитано всего: " + r.n + " · наград получено: " + r.paid }).catch(() => {});
+      else if (!(r && r.quiet) && isOwner(msg.from.username)) await tg(env, "sendMessage", { chat_id: msg.chat.id, reply_to_message_id: msg.message_id, text: "⚠️ /zvezda: " + JSON.stringify(r).slice(0, 300) }).catch(() => {});
     } else if (!msg.text.startsWith("/")) {
       const r = await op(env, "chat_msg", msg.from.id, uname(msg.from), { text: msg.text });
       if (r && r.mute) await tg(env, "restrictChatMember", { chat_id: msg.chat.id, user_id: msg.from.id, until_date: Math.floor(Date.now() / 1000) + 3600, permissions: { can_send_messages: false } }).catch(() => {});
