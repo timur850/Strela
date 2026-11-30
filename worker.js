@@ -651,7 +651,9 @@ export default {
 
     // общие настройки админки
     // настройки этой копии для мини-аппа: юзернейм бота, владельцы, куда слать подарки
-    if (path === "/api/cfg") return json({ name: NAME, bot: await botName(env).catch(() => ""), owners: OWNERS, giftAcc: CONFIG.GIFT_ACC, support: SUPPORT, starsBot: await starsBot(env), starsApp: !!(_sb && _sb.app), starsErr: (_sb && _sb.err) || "" });
+    if (CONFIG.DEMO && (path === "/ext/credit" || path === "/api/withdraw" || path === "/api/giftcheck" || path.startsWith("/api/stars/") || path.startsWith("/api/cp/") || path.startsWith("/api/ton/") || path.startsWith("/api/ub/")))
+      return json({ ok: false, err: "Демо-версия: пополнение и вывод отключены" }, 403);   // 🎬 демо: реальные деньги и подарки не принимаются
+    if (path === "/api/cfg") return json({ name: NAME, demo: !!CONFIG.DEMO, demoUrl: CONFIG.DEMO ? "" : String(CONFIG.DEMO_URL || ""), bot: await botName(env).catch(() => ""), owners: OWNERS, giftAcc: CONFIG.GIFT_ACC, support: SUPPORT, starsBot: await starsBot(env), starsApp: !!(_sb && _sb.app), starsErr: (_sb && _sb.err) || "" });
     if (path === "/api/settings") {
       if (req.method === "GET") return json(await loadSettings(env));
       if (req.method === "POST") {
