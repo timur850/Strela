@@ -29,6 +29,8 @@ function onCounts() { const now = Date.now(), o = {}; for (const [g, m] of ONLIN
 const REF_MIN_DEP = 15;   // со скольки ★ пополнения друга пригласивший получает 5 🎫
 const REF_STEP = 10;   // реф-кейс Friends: 1-й вывод выигрыша — 10 друзей с NFT или Premium, 2-й — 20, 3-й — 30…
 const bpActive = () => { const k = dayKey(); return k >= BP.FROM && k <= BP.TO; };   // сезон батл-пасса (по Киеву)
+const LUCK_Q = 0.15;      // 🍀 «Удача»: с шансом 15% приз кейса — лучший из двух бросков (≈ +6 п.п. к RTP на время действия)
+const LUCK_MAX_MIN = 30; // потолок накопленной удачи, минут
 const XMAS_COST = 5;      // 🎄 новогодний кейс за 🎫
 const TICKET_CASE = 1;     // сколько 🎫 стоит кейс за билеты
 const FREE_NFT_REFS = 5;  // NFT из ежедневного кейса выводится после стольких приглашённых  // сколько друзей с NFT или уровнем 2+ нужно для кейса Friends
@@ -106,7 +108,7 @@ export class Game {
     return u;
   }
 
-  view(u) { return { bal: u.bal, tick: u.tick, inv: u.inv, done: u.done || {}, daily: u.daily || 0, shares: u.shares || 0, freeLock: u.freeLock || [], refQ: u.refQ || 0, refDaily: u.refDaily || 0, refD: { ref: u.refDaily || 0, ...(u.refD || {}) }, promoCase: u.promoCase || 0, refLock: u.refLock || [], refF: u.refF || 0, refNeed: REF_STEP * ((u.refWd || 0) + 1), refPaid: this.rwdPaid(u) ? 1 : 0, refMe: u.ref ? (u.refq ? 1 : 0) : -1, refWdFee: this.rwdFee(u), refCount: u.refCount || 0, refEarn: u.refEarn || 0, fdbOk: this.fdbOk(u), hunt: this.huntView(u), ps: u.ps || null, lvl: u.lvl || 0, nick: u.nick || null, hist: u.hist || [], adv: u.adv || [], bp: this.bpView(u) }; }
+  view(u) { return { bal: u.bal, tick: u.tick, inv: u.inv, done: u.done || {}, daily: u.daily || 0, shares: u.shares || 0, freeLock: u.freeLock || [], refQ: u.refQ || 0, refDaily: u.refDaily || 0, refD: { ref: u.refDaily || 0, ...(u.refD || {}) }, promoCase: u.promoCase || 0, refLock: u.refLock || [], refF: u.refF || 0, refNeed: REF_STEP * ((u.refWd || 0) + 1), refPaid: this.rwdPaid(u) ? 1 : 0, refMe: u.ref ? (u.refq ? 1 : 0) : -1, refWdFee: this.rwdFee(u), refCount: u.refCount || 0, refEarn: u.refEarn || 0, fdbOk: this.fdbOk(u), hunt: this.huntView(u), ps: u.ps || null, lvl: u.lvl || 0, nick: u.nick || null, hist: u.hist || [], adv: u.adv || [], bp: this.bpView(u), luck: u.luck > Date.now() ? u.luck : 0 }; }
 
   // рефералы: новый игрок пришёл по ссылке → привязываем. Билеты пригласившему — только когда друг пополнит от 50 ★
   // (защита от накрутки фейк-аккаунтами)
@@ -516,17 +518,26 @@ export class Game {
     this.bpInit(u); const b = u.bp, lv = Math.min(BP.N, Math.floor(this.bpXp(u) / BP.PER));
     const tracks = d.t === "f" ? ["f"] : d.t === "p" ? ["p"] : ["f", "p"];
     const levels = d.l ? [Math.round(+d.l)] : Array.from({ length: BP.N }, (_, i) => i + 1);
-    let st = 0, tk = 0, n = 0;
+    let st = 0, tk = 0, n = 0, cs = 0, lk = 0;
     for (const t of tracks) {
       if (t === "p" && !b.prem) continue;
       const done = t === "f" ? b.cf : b.cp, T = t === "f" ? BP.F : BP.P;
-      for (const l of levels) { if (!(l >= 1 && l <= BP.N) || l > lv || done.includes(l)) continue; done.push(l); st += T[l - 1][0]; tk += T[l - 1][1]; n++; }
+      for (const l of levels) { if (!(l >= 1 && l <= BP.N) || l > lv || done.includes(l)) continue; done.push(l); const r = T[l - 1], x = r[2] || {}; st += r[0]; tk += r[1]; cs += x.c || 0; lk += x.l || 0; n++; }
     }
     if (!n) fail(d.t === "p" && !b.prem ? "Нужен Премиум" : "Нет наград для получения");
-    u.bal += st; u.tick += tk; await this.stat("bp", st); await this.gday(0, st, "bonus");
-    return { stars: st, tickets: tk, n };
+    u.bal += st; u.tick += tk; if (cs) u.promoCase = (u.promoCase || 0) + cs;
+    if (lk) { const now = Date.now(); u.luck = Math.min(now + LUCK_MAX_MIN * 6e4, Math.max(u.luck || 0, now) + lk * 6e4); }
+    await this.stat("bp", st); await this.gday(0, st, "bonus");
+    return { stars: st, tickets: tk, cases: cs, luckMin: lk, n };
   }
   op_me() { return {}; }
+  // приз кейса: в демо — лучший, при активной «Удаче» — иногда лучший из двух бросков
+  rollGift(u, c) {
+    if (this.demo) return this.demoBest(c);
+    let g = this.L.caseGift(c);
+    if (u.luck > Date.now() && rand() < LUCK_Q) { const g2 = this.L.caseGift(c); if (g2.price > g.price) g = g2; }
+    return g;
+  }
   // 🎄 адвент-календарь: одно окошко в день, только сегодняшнее, 1–24 декабря 2026 (по Киеву); пропущенный день не забрать
   async op_advent(u) {
     const m = dayKey().match(/^2026-12-(\d\d)$/);
@@ -673,11 +684,11 @@ export class Game {
       const n = Math.max(1, Math.min(5, Math.floor(+d.n) || 1));   // открытие 1–5 кейсов за раз
       await this.charge(u, c.p * n);
       const prizes = [];
-      for (let k = 0; k < n; k++) { const gk = this.demo ? this.demoBest(c) : L.caseGift(c); await this.giveGift(u, uid, gk, "Кейс " + c.n); prizes.push(gk.slug); }
+      for (let k = 0; k < n; k++) { const gk = this.rollGift(u, c); await this.giveGift(u, uid, gk, "Кейс " + c.n); prizes.push(gk.slug); }
       await this.huntHit(u, uid, { t: "case", name: c.n }, c.p);
       return { prize: prizes[0], prizes };
     }
-    const g = this.demo ? this.demoBest(c) : L.caseGift(c);
+    const g = this.rollGift(u, c);
     await this.giveGift(u, uid, g, "Кейс " + c.n);
     if (d.free === "daily" && !isStar(g)) (u.freeLock = u.freeLock || []).push(g.slug);   // NFT из ежедневного — вывод после 5 приглашённых
     if (d.free === "ref") { if (!isStar(g)) (u.refLock = u.refLock || []).push(g.slug); u.rOpen = 1; await this.refFreeCount(u); }   // только вывести, и только после друзей

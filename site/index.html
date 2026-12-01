@@ -49,6 +49,8 @@ body.demo #xm .gar{top:12px}
 .bpc{border:0;border-radius:16px;padding:10px 6px;min-height:64px;color:#fff;font-family:Nunito,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(255,255,255,.08);position:relative}
 .bpc .bpi{font-size:24px;line-height:1}.bpc b{font-size:16px;font-weight:900}.bpc small{font-size:10px;font-weight:800;opacity:.85}
 .bprow.ms .bpc{min-height:76px;background:rgba(255,255,255,.13)}.bprow.ms .bpc .bpi{font-size:30px}
+.bpc .bpx{font-style:normal;font-size:11px;font-weight:800;opacity:.95}
+#luckb{display:none;position:fixed;left:12px;bottom:96px;z-index:56;padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#2fbf71,#1b7a4a);font:900 13px Nunito,sans-serif;color:#fff;box-shadow:0 0 14px rgba(47,191,113,.7);pointer-events:none}
 .bpc.p{border:1.5px solid rgba(255,210,63,.5);background:linear-gradient(160deg,rgba(255,210,63,.18),rgba(255,138,42,.1))}
 .bpc.can{background:linear-gradient(135deg,#ff8a2a,#e0431f)!important;border-color:#ffd23f;box-shadow:0 0 16px rgba(255,138,42,.7);animation:advp 1.4s ease-in-out infinite}
 .bpc.done{background:linear-gradient(135deg,#2fbf71,#1b7a4a)!important;border-color:transparent}
@@ -681,7 +683,7 @@ canvas{display:block;width:100%;border-radius:22px}
 <div class="toast" id="toast"></div>
 
 <script src="i18n.js?v=0822ee84"></script>
-<script src="logic.js?v=19f4c39e"></script>
+<script src="logic.js?v=7b767705"></script>
 <script>
 const {makeLogic,GIFT_LIST,REG_LIST,CASE_DEF,FREE_DEF,EGGS,isStar}=STRELA;
 const tg = window.Telegram && window.Telegram.WebApp; try{tg&&tg.ready();tg&&tg.expand()}catch(e){}
@@ -762,7 +764,7 @@ function copyText(t){const done=()=>toast('Ссылка скопирована �
  try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,old);else old()}catch(e){old()}}
 function copyRef(){copyText(refLink())}
 function shareRef(){const u='https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('🏹 Залетай в '+APP_NAME+' — кейсы, краш и подарки!');try{if(tg&&tg.openTelegramLink)return tg.openTelegramLink(u)}catch(e){}copyRef()}
-function sync(me,hold){if(!me)return;const u=U();u.bal=Math.max(0,me.bal-(hold||0));u.tick=me.tick;u.inv=me.inv||[];u.done=me.done||{};u.adv=me.adv||[];u.bp=me.bp||null;u.daily=me.daily||0;u.shares=me.shares||0;u.freeLock=me.freeLock||[];u.refQ=me.refQ||0;u.refDaily=me.refDaily||0;u.refD=me.refD||{};u.promoCase=me.promoCase||0;u.refLock=me.refLock||[];u.refF=me.refF||0;u.refNeed=me.refNeed||10;u.refPaid=me.refPaid||0;u.refWdFee=me.refWdFee||150;u.refCount=me.refCount||0;u.refEarn=me.refEarn||0;u.hunt=me.hunt||null;u.ps=me.ps||null;u.hist=me.hist||[];u.lvl=me.lvl||0;u.nick=me.nick||null;u.fdbOk=me.fdbOk!==false;upd()}
+function sync(me,hold){if(!me)return;const u=U();u.bal=Math.max(0,me.bal-(hold||0));u.tick=me.tick;u.inv=me.inv||[];u.done=me.done||{};u.adv=me.adv||[];u.bp=me.bp||null;u.luck=me.luck||0;u.daily=me.daily||0;u.shares=me.shares||0;u.freeLock=me.freeLock||[];u.refQ=me.refQ||0;u.refDaily=me.refDaily||0;u.refD=me.refD||{};u.promoCase=me.promoCase||0;u.refLock=me.refLock||[];u.refF=me.refF||0;u.refNeed=me.refNeed||10;u.refPaid=me.refPaid||0;u.refWdFee=me.refWdFee||150;u.refCount=me.refCount||0;u.refEarn=me.refEarn||0;u.hunt=me.hunt||null;u.ps=me.ps||null;u.hist=me.hist||[];u.lvl=me.lvl||0;u.nick=me.nick||null;u.fdbOk=me.fdbOk!==false;upd()}
 let busy=false;
 const DEVID=(()=>{let v='';try{v=localStorage.getItem('strela_dv')||'';if(!/^[a-z0-9]{16}$/.test(v)){v=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('strela_dv',v)}}catch(e){}return v})();   // метка устройства — для поиска мульти-аккаунтов
 /* 🎬 ДЕМО-режим: отдельный виртуальный аккаунт (1000 ★, все игры выигрышные), реальный баланс и данные не затрагиваются */
@@ -830,10 +832,13 @@ async function openAdv(){const j=await srv('advent',{},{lock:1});if(!j)return;
 GICON.bpass='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="76" font-size="74" text-anchor="middle">🏅</text></svg>');
 const kyivDate=()=>{const p=kyivParts();return p.year+'-'+String(p.month).padStart(2,'0')+'-'+String(p.day).padStart(2,'0')};
 const bpActive=()=>{const k=kyivDate(),B=globalThis.STRELA.BP;return k>=B.FROM&&k<=B.TO};
-const bpRw=r=>[r[0]?r[0]+' ★':'',r[1]?r[1]+' 🎫':''].filter(Boolean).join(' ');
+const bpParts=r=>{const x=r[2]||{},a=[];if(r[0])a.push(['⭐',String(r[0])]);if(r[1])a.push(['🎫',String(r[1])]);if(x.c)a.push(['🎁','Кейс ×'+x.c]);if(x.l)a.push(['🍀','Удача '+x.l+' мин']);return a};
 async function bpClaim(t,l){const j=await srv('bp_claim',{t,l},{lock:1});if(!j)return;
- toast('🏅 '+[j.stars?'+'+j.stars+' ★':'',j.tickets?'+'+j.tickets+' 🎫':''].filter(Boolean).join(' '));
+ toast('🏅 '+[j.stars?'+'+j.stars+' ★':'',j.tickets?'+'+j.tickets+' 🎫':'',j.cases?'+'+j.cases+' 🎁':'',j.luckMin?'🍀 Удача '+j.luckMin+' мин':''].filter(Boolean).join(' '));
  if(S.stack[S.stack.length-1]==='bpass')render(G.bpass())}
+/* 🍀 бейдж «Удача» */
+(()=>{const el=document.createElement('div');el.id='luckb';document.body.appendChild(el);
+ setInterval(()=>{const t=DEMO?0:(U().luck||0)-Date.now();if(t>0){const s=Math.ceil(t/1000);el.textContent='🍀 Удача '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');el.style.display='block'}else el.style.display='none'},1000)})();
 let bpBusy=false;
 async function bpBuy(){if(DEMO)return toast('Демо-режим: оплата отключена');if(!(tg&&tg.openInvoice&&tg.initData))return toast('Открой игру через бота в Telegram');if(bpBusy)return;bpBusy=true;
  try{const j=await API('api/stars/invoice',{kind:'bp'});if(!j.ok){bpBusy=false;return toast(j.err||'Не удалось создать счёт')}
@@ -926,7 +931,7 @@ cases(){return casesPage()},
 drop(){dropOpen();return null},
 bpass(){const B=globalThis.STRELA.BP,b=U().bp||{xp:0,prem:0,cf:[],cp:[]},xp=b.xp||0,lv=Math.min(B.N,Math.floor(xp/B.PER)),into=lv>=B.N?B.PER:xp%B.PER,pct=Math.round(into/B.PER*100);
  const cell=(t,i)=>{const l=i+1,r=(t==='f'?B.F:B.P)[i],done=(t==='f'?b.cf:b.cp).includes(l),can=l<=lv&&!done&&(t==='f'||b.prem),lock=t==='p'&&!b.prem;
-  const ic=r[0]?`<span class="bpi">⭐</span><b>${r[0]}</b>`:`<span class="bpi">🎫</span><b>${r[1]}</b>`;
+  const P=bpParts(r),ic=`<span class="bpi">${P[0][0]}</span><b>${P[0][1]}</b>`+P.slice(1).map(x=>`<em class="bpx">+ ${x[0]} ${x[1]}</em>`).join('');
   return `<button class="bpc ${t==='p'?'p ':''}${done?'done':can?'can':lock?'plock':''}" ${can?`onclick="bpClaim('${t}',${l})"`:'disabled'}>${ic}<small>${done?'✓ Получено':can?'Забрать':l<=lv&&lock?'Нужен Премиум':'Ур. '+l}</small></button>`};
  const rows=B.F.map((_,i)=>`<div class="bprow ${(i+1)%5===0?'ms ':''}${i+1<=lv?'reach':''}">${cell('f',i)}<div class="bpn"><i>${i+1}</i></div>${cell('p',i)}</div>`).join('');
  const any=B.F.some((_,i)=>i+1<=lv&&!b.cf.includes(i+1))||(b.prem&&B.P.some((_,i)=>i+1<=lv&&!b.cp.includes(i+1)));
