@@ -169,5 +169,10 @@ function digPay(ev,bet,unit){let s=0;for(const e of ev)if(e.e==='b'&&e.v)s+=e.v;
 const LEVELS=[['Рейтинг 1',0,0],['Рейтинг 2',1000,10],['Рейтинг 3',5000,40],['Рейтинг 4',20000,150],['Рейтинг 5',60000,400],['Рейтинг 6',200000,1200],['Рейтинг 7',600000,3500]];
 /* 🎄 адвент-календарь: награды по дням 1–24 декабря [звёзды, билеты]. Итого ≈184 ★ + 4 🎫 на игрока */
 const ADV=[[3,0],[3,0],[5,0],[5,0],[5,0],[0,1],[5,0],[5,0],[6,0],[6,0],[6,0],[10,1],[6,0],[7,0],[7,0],[8,0],[8,0],[0,2],[9,0],[9,0],[10,0],[10,0],[11,0],[40,0]];
-G.STRELA={ADV,NFT_LIST,LEVELS,CHICK_D,digGen,digSim,digPhys,DIG_DT,DIG_W,digRun,digPay,DIG_KS,DIG_TIER,DIG_VAL,digM,digTierP,makeLogic,DEF_TASKS,GIFT_LIST,REG_LIST,CASE_DEF,FREE_DEF,EGGS,PM0,SLOT_SYMS,PVP_BETS,SLOT_BET,CRASH_K,isStar,MODEL_LIST,NFT_TON};
+/* 🏅 батл-пасс: сезон 1 дек – 7 янв, 30 уровней, 1 уровень = 250 ★ оборота. [★, 🎫] на уровень; премиум стоит 100 ★ Telegram */
+const BP=(()=>{const T=[3,7,12,17,22,27],N=30,L=Array.from({length:N},(_,i)=>i+1);
+ return {PER:250,N,PRICE:100,FROM:'2026-12-01',TO:'2027-01-07',
+  F:L.map(l=>T.includes(l)?[0,1]:l%5===0?[l===N?10:8,0]:l<=2?[2,0]:[3,0]),
+  P:L.map(l=>T.includes(l)?[0,2]:l%5===0?[l===N?50:15,0]:[9,0])}})();
+G.STRELA={BP,ADV,NFT_LIST,LEVELS,CHICK_D,digGen,digSim,digPhys,DIG_DT,DIG_W,digRun,digPay,DIG_KS,DIG_TIER,DIG_VAL,digM,digTierP,makeLogic,DEF_TASKS,GIFT_LIST,REG_LIST,CASE_DEF,FREE_DEF,EGGS,PM0,SLOT_SYMS,PVP_BETS,SLOT_BET,CRASH_K,isStar,MODEL_LIST,NFT_TON};
 })(globalThis);

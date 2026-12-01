@@ -304,7 +304,7 @@ async function setupBot(env, origin, hookKey, dropPending) {
 const op = async (env, name, uid, uname, d, admin, demo) =>
   (await store(env).fetch("https://s/op/" + name, { method: "POST", body: JSON.stringify({ uid, name: uname, d, admin, demo: !!demo }) })).json();
 const uname = u => u.username ? "@" + u.username : ([u.first_name, u.last_name].filter(Boolean).join(" ") || "Игрок");
-const PUBLIC_OPS = new Set(["advent", "pvp_state", "me", "case", "egg", "upgrade", "contract", "crash_state", "crash_bet", "crash_cash", "mines_bet", "mines_open", "mines_cash", "plinko", "dice", "slots", "pvp", "sell", "sellall", "task_start", "share", "dig", "drop", "drop_state", "hunt_state", "hunt_claim", "earn_apply", "earn_mine", "wallet", "level_claim", "chick_state", "chick_bet", "chick_step", "chick_cash", "promo", "boss_state"]);   // ref_qualify / ref_pending вызывает только сервер
+const PUBLIC_OPS = new Set(["bp_claim", "advent", "pvp_state", "me", "case", "egg", "upgrade", "contract", "crash_state", "crash_bet", "crash_cash", "mines_bet", "mines_open", "mines_cash", "plinko", "dice", "slots", "pvp", "sell", "sellall", "task_start", "share", "dig", "drop", "drop_state", "hunt_state", "hunt_claim", "earn_apply", "earn_mine", "wallet", "level_claim", "chick_state", "chick_bet", "chick_step", "chick_cash", "promo", "boss_state"]);   // ref_qualify / ref_pending вызывает только сервер
 const ADMIN_OPS = new Set(["earn_list", "earn_done", "give", "tick", "gift", "stats", "resetstats", "resetall", "resettour", "wd_done", "bc_start", "bc_stop", "bc_test", "cp_token", "uinfo", "tourkick", "promo_list", "promo_save", "promo_del", "refs", "refundo", "ub_key", "multi"]);
 async function isAdminUser(env, u) {
   if (isOwner(u.username)) return true;
@@ -480,16 +480,16 @@ async function handleUpdate(env, origin, upd) {
   }
   // оплата звёздами: Telegram спрашивает «можно?» — отвечаем да (иначе платёж не пройдёт)
   if (upd.pre_checkout_query) {
-    const q = upd.pre_checkout_query, ok = /^(dep|rwd):/.test(String(q.invoice_payload || ""));
+    const q = upd.pre_checkout_query, ok = /^(dep|rwd|bp):/.test(String(q.invoice_payload || ""));
     await tg(env, "answerPreCheckoutQuery", ok ? { pre_checkout_query_id: q.id, ok: true }
       : { pre_checkout_query_id: q.id, ok: false, error_message: "Платёж устарел, попробуй ещё раз" });
     return;
   }
   const sp = upd.message && upd.message.successful_payment;
-  if (sp && sp.currency === "XTR" && /^(dep|rwd):/.test(String(sp.invoice_payload))) {
+  if (sp && sp.currency === "XTR" && /^(dep|rwd|bp):/.test(String(sp.invoice_payload))) {
     const uid = String(upd.message.from.id), puid = sp.invoice_payload.split(":")[1];
     if (puid === uid && !(await getKey(env, "pay:" + sp.invoice_payload)))
-      await putKey(env, "pay:" + sp.invoice_payload, { uid, a: sp.total_amount, kind: sp.invoice_payload.slice(0, 3), charge: sp.telegram_payment_charge_id, claimed: false, t: Date.now() });
+      await putKey(env, "pay:" + sp.invoice_payload, { uid, a: sp.total_amount, kind: sp.invoice_payload.split(":")[0], charge: sp.telegram_payment_charge_id, claimed: false, t: Date.now() });
     return;
   }
   const msg = upd.message; if (!msg || !msg.text) return;
@@ -699,16 +699,23 @@ export default {
       let d; try { d = await req.json(); } catch { return json({ ok: false }, 400); }
       const u = await checkInitData(d.initData || "", env.BOT_TOKEN || ""); if (u) await seenOwner(env, u);
       if (!u) return json({ ok: false, err: "Открой игру через бота" }, 403);
+      const bp = d.kind === "bp";   // 🏅 Премиум батл-пасса: 100 ★ Telegram
       const rwd = d.kind === "rwd";   // оплата вывода подарка из реф-кейса Friends — фиксированная сумма из настроек
       let a = Math.round(Number(d.amount));
+      if (bp) {
+        const me = (await op(env, "me", u.id, uname(u), {})).me || {};
+        if (!me.bp) return json({ ok: false, err: "Сезон батл-пасса сейчас не идёт" }, 400);
+        if (me.bp.prem) return json({ ok: false, err: "Премиум уже куплен" }, 400);
+        a = 100;
+      }
       if (rwd) {                                 // цена растёт с каждым выводом: 150 → 200 → 250… (считает игра по числу прошлых выводов)
         const me = (await op(env, "me", u.id, uname(u), {})).me || {};
         if ((me.refPaid || 0) > 0) return json({ ok: false, err: "Вывод уже оплачен — выводи подарок" }, 400);
         a = Math.round(Number(me.refWdFee)) || 150;
       }
       if (!(a >= 1 && a <= 10000)) return json({ ok: false, err: "От 1 до 10 000 ★ за раз" }, 400);
-      const payload = `${rwd ? "rwd" : "dep"}:${u.id}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-      const r = await tg(env, "createInvoiceLink", rwd ? { title: "Вывод подарка из Friends", description: `Оплата вывода подарка из реф-кейса ${NAME}`, payload, currency: "XTR", prices: [{ label: `Вывод ${a} ⭐`, amount: a }] }
+      const payload = `${bp ? "bp" : rwd ? "rwd" : "dep"}:${u.id}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+      const r = await tg(env, "createInvoiceLink", bp ? { title: "Премиум батл-пасс", description: "Премиум-дорожка батл-пасса " + NAME, payload, currency: "XTR", prices: [{ label: "Премиум", amount: a }] } : rwd ? { title: "Вывод подарка из Friends", description: `Оплата вывода подарка из реф-кейса ${NAME}`, payload, currency: "XTR", prices: [{ label: `Вывод ${a} ⭐`, amount: a }] }
         : { title: `Пополнение ${a} ⭐`, description: "Звёзды на баланс " + NAME, payload, currency: "XTR", prices: [{ label: `${a} ⭐`, amount: a }] });
       if (!r.ok) return json({ ok: false, err: r.description || "Telegram не создал счёт" });
       return json({ ok: true, link: r.result, payload });

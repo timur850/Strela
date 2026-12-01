@@ -2,7 +2,7 @@
 // Здесь хранятся баланс, билеты и подарки игроков, и здесь же решается результат каждой игры.
 // Мини-апп только показывает анимацию того, что вернул сервер, поэтому подделать выигрыш нельзя.
 import "./site/logic.js";
-const { ADV, makeLogic, DEF_TASKS, EGGS, SLOT_BET, SLOT_SYMS, CRASH_K, isStar, LEVELS, CHICK_D } = globalThis.STRELA;
+const { BP, ADV, makeLogic, DEF_TASKS, EGGS, SLOT_BET, SLOT_SYMS, CRASH_K, isStar, LEVELS, CHICK_D } = globalThis.STRELA;
 // онлайн по играм: кто был в игре за последние 5 минут (в памяти, без записи в базу)
 // 🎬 ДЕМО-режим внутри мини-аппа: у игрока отдельный виртуальный аккаунт (1000 ★), все игры выигрышные.
 // Хранилище демо — отдельное (префикс dm:), общие только настройки: статистика, турнир, лента, краш-раунд, реальные балансы не затрагиваются.
@@ -28,6 +28,7 @@ function onMark(g, uid, staff) { if (staff || !GAME_IDS.has(g) || !uid || uid ==
 function onCounts() { const now = Date.now(), o = {}; for (const [g, m] of ONLINE) { for (const [u, t] of m) if (now - t > ON_TTL) m.delete(u); if (m.size) o[g] = m.size; } return o; }
 const REF_MIN_DEP = 15;   // со скольки ★ пополнения друга пригласивший получает 5 🎫
 const REF_STEP = 10;   // реф-кейс Friends: 1-й вывод выигрыша — 10 друзей с NFT или Premium, 2-й — 20, 3-й — 30…
+const bpActive = () => { const k = dayKey(); return k >= BP.FROM && k <= BP.TO; };   // сезон батл-пасса (по Киеву)
 const XMAS_COST = 5;      // 🎄 новогодний кейс за 🎫
 const TICKET_CASE = 1;     // сколько 🎫 стоит кейс за билеты
 const FREE_NFT_REFS = 5;  // NFT из ежедневного кейса выводится после стольких приглашённых  // сколько друзей с NFT или уровнем 2+ нужно для кейса Friends
@@ -105,7 +106,7 @@ export class Game {
     return u;
   }
 
-  view(u) { return { bal: u.bal, tick: u.tick, inv: u.inv, done: u.done || {}, daily: u.daily || 0, shares: u.shares || 0, freeLock: u.freeLock || [], refQ: u.refQ || 0, refDaily: u.refDaily || 0, refD: { ref: u.refDaily || 0, ...(u.refD || {}) }, promoCase: u.promoCase || 0, refLock: u.refLock || [], refF: u.refF || 0, refNeed: REF_STEP * ((u.refWd || 0) + 1), refPaid: this.rwdPaid(u) ? 1 : 0, refMe: u.ref ? (u.refq ? 1 : 0) : -1, refWdFee: this.rwdFee(u), refCount: u.refCount || 0, refEarn: u.refEarn || 0, fdbOk: this.fdbOk(u), hunt: this.huntView(u), ps: u.ps || null, lvl: u.lvl || 0, nick: u.nick || null, hist: u.hist || [], adv: u.adv || [] }; }
+  view(u) { return { bal: u.bal, tick: u.tick, inv: u.inv, done: u.done || {}, daily: u.daily || 0, shares: u.shares || 0, freeLock: u.freeLock || [], refQ: u.refQ || 0, refDaily: u.refDaily || 0, refD: { ref: u.refDaily || 0, ...(u.refD || {}) }, promoCase: u.promoCase || 0, refLock: u.refLock || [], refF: u.refF || 0, refNeed: REF_STEP * ((u.refWd || 0) + 1), refPaid: this.rwdPaid(u) ? 1 : 0, refMe: u.ref ? (u.refq ? 1 : 0) : -1, refWdFee: this.rwdFee(u), refCount: u.refCount || 0, refEarn: u.refEarn || 0, fdbOk: this.fdbOk(u), hunt: this.huntView(u), ps: u.ps || null, lvl: u.lvl || 0, nick: u.nick || null, hist: u.hist || [], adv: u.adv || [], bp: this.bpView(u) }; }
 
   // рефералы: новый игрок пришёл по ссылке → привязываем. Билеты пригласившему — только когда друг пополнит от 50 ★
   // (защита от накрутки фейк-аккаунтами)
@@ -465,7 +466,7 @@ export class Game {
     if (op === "online") { if (d && d.g) onMark(String(d.g), uid, this.isStaffId(uid)); return { ok: true, on: onCounts() }; }
     if (op === "tour") { await this.tourGet(); const p = await this.tourPrev(3); return { ok: true, ...(await this.tourTop(10)), prizes: this.tourPrizes(), prev: p && { end: p.end, top: p.top.map(r => ({ n: r.n, v: r.v })), won: (p.won || []).map(w => ({ n: w.n, v: w.v, prize: w.prize, place: w.place })) } }; }
     this.uid = uid; this.isStaff = this.isStaffId(uid);
-    const u = await this.user(uid, name);
+    const u = await this.user(uid, name); this.bpInit(u);
     const banned = (this.st.banned || []).map(String).includes(uid);
     if (banned && op !== "me") fail("Аккаунт заблокирован");
     const fn = this["op_" + op];
@@ -506,6 +507,25 @@ export class Game {
   }
   demoPool(cost) { const p = this.L.prizePool(cost); return p.length ? p.reduce((a, b) => (b.price > a.price ? b : a)) : null; }
 
+  // 🏅 батл-пасс: опыт = оборот ★ за сезон (ps.t − база на старте сезона), 250 ★ = 1 уровень
+  bpInit(u) { if (!bpActive()) return; if (!u.bp || u.bp.s !== BP.FROM) u.bp = { s: BP.FROM, base: (u.ps && u.ps.t) || 0, prem: 0, cf: [], cp: [] }; }
+  bpXp(u) { return u.bp ? Math.max(0, ((u.ps && u.ps.t) || 0) - u.bp.base) : 0; }
+  bpView(u) { return u.bp && u.bp.s === BP.FROM && bpActive() ? { xp: this.bpXp(u), prem: u.bp.prem ? 1 : 0, cf: u.bp.cf, cp: u.bp.cp } : null; }
+  async op_bp_claim(u, uid, d) {
+    if (!bpActive()) fail("Сезон батл-пасса закончился");
+    this.bpInit(u); const b = u.bp, lv = Math.min(BP.N, Math.floor(this.bpXp(u) / BP.PER));
+    const tracks = d.t === "f" ? ["f"] : d.t === "p" ? ["p"] : ["f", "p"];
+    const levels = d.l ? [Math.round(+d.l)] : Array.from({ length: BP.N }, (_, i) => i + 1);
+    let st = 0, tk = 0, n = 0;
+    for (const t of tracks) {
+      if (t === "p" && !b.prem) continue;
+      const done = t === "f" ? b.cf : b.cp, T = t === "f" ? BP.F : BP.P;
+      for (const l of levels) { if (!(l >= 1 && l <= BP.N) || l > lv || done.includes(l)) continue; done.push(l); st += T[l - 1][0]; tk += T[l - 1][1]; n++; }
+    }
+    if (!n) fail(d.t === "p" && !b.prem ? "Нужен Премиум" : "Нет наград для получения");
+    u.bal += st; u.tick += tk; await this.stat("bp", st); await this.gday(0, st, "bonus");
+    return { stars: st, tickets: tk, n };
+  }
   op_me() { return {}; }
   // 🎄 адвент-календарь: одно окошко в день, только сегодняшнее, 1–24 декабря 2026 (по Киеву); пропущенный день не забрать
   async op_advent(u) {
@@ -1104,6 +1124,7 @@ export class Game {
     if (p.uid !== uid) fail("Чужой платёж");
     if (p.claimed) return { got: 0, already: true };
     p.claimed = true; await this.s.put(key, JSON.stringify(p));
+    if (p.kind === "bp" && Math.round(p.a) === BP.PRICE && bpActive() && u.bp && u.bp.s === BP.FROM && !u.bp.prem) { u.bp.prem = 1; await this.stat("bpsale", p.a); return { bp: 1, got: 0 }; }   // премиум батл-пасса; если уже куплен/сезон кончился — сумма идёт на баланс как пополнение
     if (p.kind === "rwd") { if (u.rwdBal == null) u.rwdBal = (u.refPaid || 0) > 0 ? this.rwdFee(u) : 0; u.rwdBal += Math.round(p.a) || 0; u.refPaid = 1; await this.stat("rwdfee", p.a); return { rwd: 1, got: 0 }; }   // оплата вывода из реф-кейса
     u.bal += p.a; await this.stat("dep", p.a); this.hist(u, { k: "dep", m: "stars", a: p.a }); const bonus = this.depDone(u, p.a); await this.stat("fdb", bonus); await this.refBonus(u, p.a);
     return { got: p.a, bonus };

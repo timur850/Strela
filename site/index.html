@@ -25,6 +25,14 @@ body.demo #xm .gar{top:12px}
 #xm .bulb:nth-child(3n+1){animation-delay:-.5s}#xm .bulb:nth-child(3n+2){animation-delay:-1.1s}
 @keyframes xmb{0%,100%{opacity:1}50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){#xm .bulb{animation:none}}
+/* 🏅 батл-пасс */
+.bpr{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px}
+.bpr b{text-align:center;opacity:.8}.bph{margin:14px 0 6px;font-size:12px;font-weight:800;opacity:.7;text-align:center}
+.bpc{border:0;border-radius:12px;padding:10px 6px;font:800 13px Nunito,sans-serif;color:#fff;background:rgba(255,255,255,.1)}
+.bpc.can{background:linear-gradient(135deg,#ff8a2a,#e0431f);box-shadow:0 0 12px rgba(255,138,42,.6)}
+.bpc.done{background:linear-gradient(135deg,#2fbf71,#1b7a4a)}.bpc.plock{opacity:.55;background:rgba(150,110,255,.25)}
+.bpt{display:flex;justify-content:space-between;align-items:baseline}
+.bpbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}.bpbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff8a2a)}
 /* 🎄 адвент */
 .adv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .adc{aspect-ratio:1;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -653,7 +661,7 @@ canvas{display:block;width:100%;border-radius:22px}
 <div class="toast" id="toast"></div>
 
 <script src="i18n.js?v=0822ee84"></script>
-<script src="logic.js?v=38aa3147"></script>
+<script src="logic.js?v=19f4c39e"></script>
 <script>
 const {makeLogic,GIFT_LIST,REG_LIST,CASE_DEF,FREE_DEF,EGGS,isStar}=STRELA;
 const tg = window.Telegram && window.Telegram.WebApp; try{tg&&tg.ready();tg&&tg.expand()}catch(e){}
@@ -734,7 +742,7 @@ function copyText(t){const done=()=>toast('Ссылка скопирована �
  try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,old);else old()}catch(e){old()}}
 function copyRef(){copyText(refLink())}
 function shareRef(){const u='https://t.me/share/url?url='+encodeURIComponent(refLink())+'&text='+encodeURIComponent('🏹 Залетай в '+APP_NAME+' — кейсы, краш и подарки!');try{if(tg&&tg.openTelegramLink)return tg.openTelegramLink(u)}catch(e){}copyRef()}
-function sync(me,hold){if(!me)return;const u=U();u.bal=Math.max(0,me.bal-(hold||0));u.tick=me.tick;u.inv=me.inv||[];u.done=me.done||{};u.adv=me.adv||[];u.daily=me.daily||0;u.shares=me.shares||0;u.freeLock=me.freeLock||[];u.refQ=me.refQ||0;u.refDaily=me.refDaily||0;u.refD=me.refD||{};u.promoCase=me.promoCase||0;u.refLock=me.refLock||[];u.refF=me.refF||0;u.refNeed=me.refNeed||10;u.refPaid=me.refPaid||0;u.refWdFee=me.refWdFee||150;u.refCount=me.refCount||0;u.refEarn=me.refEarn||0;u.hunt=me.hunt||null;u.ps=me.ps||null;u.hist=me.hist||[];u.lvl=me.lvl||0;u.nick=me.nick||null;u.fdbOk=me.fdbOk!==false;upd()}
+function sync(me,hold){if(!me)return;const u=U();u.bal=Math.max(0,me.bal-(hold||0));u.tick=me.tick;u.inv=me.inv||[];u.done=me.done||{};u.adv=me.adv||[];u.bp=me.bp||null;u.daily=me.daily||0;u.shares=me.shares||0;u.freeLock=me.freeLock||[];u.refQ=me.refQ||0;u.refDaily=me.refDaily||0;u.refD=me.refD||{};u.promoCase=me.promoCase||0;u.refLock=me.refLock||[];u.refF=me.refF||0;u.refNeed=me.refNeed||10;u.refPaid=me.refPaid||0;u.refWdFee=me.refWdFee||150;u.refCount=me.refCount||0;u.refEarn=me.refEarn||0;u.hunt=me.hunt||null;u.ps=me.ps||null;u.hist=me.hist||[];u.lvl=me.lvl||0;u.nick=me.nick||null;u.fdbOk=me.fdbOk!==false;upd()}
 let busy=false;
 const DEVID=(()=>{let v='';try{v=localStorage.getItem('strela_dv')||'';if(!/^[a-z0-9]{16}$/.test(v)){v=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('strela_dv',v)}}catch(e){}return v})();   // метка устройства — для поиска мульти-аккаунтов
 /* 🎬 ДЕМО-режим: отдельный виртуальный аккаунт (1000 ★, все игры выигрышные), реальный баланс и данные не затрагиваются */
@@ -798,8 +806,25 @@ const advActive=()=>{const p=kyivParts();return p.year===2026&&p.month===12&&p.d
 async function openAdv(){const j=await srv('advent',{},{lock:1});if(!j)return;
  toast('🎄 Окошко '+j.day+': '+[j.stars?'+'+j.stars+' ★':'',j.tickets?'+'+j.tickets+' 🎫':''].filter(Boolean).join(' '));
  if(S.stack[S.stack.length-1]==='advent')render(G.advent())}
+/* 🏅 батл-пасс */
+GICON.bpass='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="76" font-size="74" text-anchor="middle">🏅</text></svg>');
+const kyivDate=()=>{const p=kyivParts();return p.year+'-'+String(p.month).padStart(2,'0')+'-'+String(p.day).padStart(2,'0')};
+const bpActive=()=>{const k=kyivDate(),B=globalThis.STRELA.BP;return k>=B.FROM&&k<=B.TO};
+const bpRw=r=>[r[0]?r[0]+' ★':'',r[1]?r[1]+' 🎫':''].filter(Boolean).join(' ');
+async function bpClaim(t,l){const j=await srv('bp_claim',{t,l},{lock:1});if(!j)return;
+ toast('🏅 '+[j.stars?'+'+j.stars+' ★':'',j.tickets?'+'+j.tickets+' 🎫':''].filter(Boolean).join(' '));
+ if(S.stack[S.stack.length-1]==='bpass')render(G.bpass())}
+let bpBusy=false;
+async function bpBuy(){if(DEMO)return toast('Демо-режим: оплата отключена');if(!(tg&&tg.openInvoice&&tg.initData))return toast('Открой игру через бота в Telegram');if(bpBusy)return;bpBusy=true;
+ try{const j=await API('api/stars/invoice',{kind:'bp'});if(!j.ok){bpBusy=false;return toast(j.err||'Не удалось создать счёт')}
+  tg.openInvoice(j.link,st=>{bpBusy=false;if(st==='paid'){toast('Оплачено, активируем…');bpPaid(j.payload,0)}else if(st==='failed')toast('Оплата не прошла')})
+ }catch(e){bpBusy=false;toast('Нет связи с сервером')}}
+function bpPaid(payload,n){API('api/stars/claim',{payload}).then(j=>{if(j.ok&&j.wait&&n<30)return setTimeout(()=>bpPaid(payload,n+1),1500);
+ if(j.me)sync(j.me);
+ if(j.ok&&j.bp){toast('🏅 Премиум активирован!');if(S.stack[S.stack.length-1]==='bpass')render(G.bpass())}
+ else if(j.ok&&j.got)toast('Премиум недоступен — '+j.got+' ★ зачислены на баланс');else if(j.err)toast(j.err)}).catch(()=>n<30&&setTimeout(()=>bpPaid(payload,n+1),2000))}
 const GAMES=[
- ['advent','g-drop','🎄','Адвент-календарь','Окошко с призом каждый день'], ['drop','g-drop','📦','Ежедневный дроп','Бесплатный кейс раз в день'],['hunt','g-hunt','🗺️','Охота за сокровищами','Найди 5 тайников — открой сундук'],['earn','g-earn','🎬','Заработок','Снимай ролики — получай звёзды'],['free','g-free','🎁','Бесплатно','Бесплатные кейсы'],['cases','g-cases','🧳','Кейсы','20 кейсов'],
+ ['bpass','g-drop','🏅','Батл-пасс','30 уровней наград до 7 января'], ['advent','g-drop','🎄','Адвент-календарь','Окошко с призом каждый день'], ['drop','g-drop','📦','Ежедневный дроп','Бесплатный кейс раз в день'],['hunt','g-hunt','🗺️','Охота за сокровищами','Найди 5 тайников — открой сундук'],['earn','g-earn','🎬','Заработок','Снимай ролики — получай звёзды'],['free','g-free','🎁','Бесплатно','Бесплатные кейсы'],['cases','g-cases','🧳','Кейсы','20 кейсов'],
  ['upgrade','g-up','🧜‍♀️','Апгрейд','Улучшите свои подарки'],['crash','g-crash','🏄','Краш','<span class="tag">Онлайн</span>'],
  ['chick','g-chick','🐥','Цыпа','Переведи цыпу через дорогу'],['mines','g-mines','🦀','Мины','Угадайте верную ячейку'],['plinko','g-plinko','🔵','Plinko','Попадите шариком в цель'],['dice','g-dice','🎲','Dice','Сам выбери шанс'],
  ['contracts','g-contr','📜','Контракты','Объедините подарки'],['eggs','g-eggs','🥥','Яйца','6 кейсов'],
@@ -809,7 +834,7 @@ const T={
 games(){
   const g=liveIcons();
   return `<div class="brand"><div class="lg lgimg"><img src="img/gift.webp" alt=""></div><h1>${esc(APP_NAME.split(' ')[0].toUpperCase())}<span>${esc(APP_NAME.split(' ').slice(1).join(' ').toUpperCase())}</span></h1></div><div class="live"><b><i></i>LIVE</b><div class="tw"><div class="track">${g}</div></div></div>`+
-  socialsRow()+'<div class="tiles">'+GAMES.filter(x=>!ADM.off[x[0]]&&(x[0]!=='free'||FREE_KEYS().length)&&(x[0]!=='advent'||(advActive()&&!DEMO))&&(x[0]!=='drop'||(ADM.drop||{}).on!==false)&&(x[0]!=='earn'||(ADM.earn||{}).on!==false)).map(([id,c,ic,t,s])=>`<div class="tile ${c}" onclick="open_('${id}')">${bubbles()}<span class="onl" data-g="${id}"${S.on&&S.on[id]?'':' hidden'}><i></i>${S.on&&S.on[id]?onTxt(S.on[id]):''}</span><div class="ic"><img src="${GICON[id]}" alt="${ic}"></div><div><h3>${t}</h3><small>${s}</small></div></div>`).join('')+'</div>'+COPY;
+  socialsRow()+'<div class="tiles">'+GAMES.filter(x=>!ADM.off[x[0]]&&(x[0]!=='free'||FREE_KEYS().length)&&(x[0]!=='advent'||(advActive()&&!DEMO))&&(x[0]!=='bpass'||(bpActive()&&!DEMO))&&(x[0]!=='drop'||(ADM.drop||{}).on!==false)&&(x[0]!=='earn'||(ADM.earn||{}).on!==false)).map(([id,c,ic,t,s])=>`<div class="tile ${c}" onclick="open_('${id}')">${bubbles()}<span class="onl" data-g="${id}"${S.on&&S.on[id]?'':' hidden'}><i></i>${S.on&&S.on[id]?onTxt(S.on[id]):''}</span><div class="ic"><img src="${GICON[id]}" alt="${ic}"></div><div><h3>${t}</h3><small>${s}</small></div></div>`).join('')+'</div>'+COPY;
 },
 tasks(){const d=U().done||{},st=U().started||{};const L=TASKS();
   return `<p class="sub">Выполняйте задания и получайте билеты 🎫 — их можно использовать для открытия бесплатного кейса</p>
@@ -879,6 +904,16 @@ const G={
 deposit(){setTimeout(()=>{if((S.wt||'dep')==='dep'&&S.dm==='ton'&&$('#dep'))tonOpen()});return walletPage()},
 cases(){return casesPage()},
 drop(){dropOpen();return null},
+bpass(){const B=globalThis.STRELA.BP,b=U().bp||{xp:0,prem:0,cf:[],cp:[]},xp=b.xp||0,lv=Math.min(B.N,Math.floor(xp/B.PER)),into=lv>=B.N?B.PER:xp%B.PER;
+ const cell=(t,i)=>{const l=i+1,T=t==='f'?B.F:B.P,done=(t==='f'?b.cf:b.cp).includes(l),can=l<=lv&&!done&&(t==='f'||b.prem),lock=t==='p'&&!b.prem;
+  return `<button class="bpc ${done?'done':can?'can':lock?'plock':'wait'}" ${can?`onclick="bpClaim('${t}',${l})"`:'disabled'}>${done?'✓ ':lock?'🔒 ':''}${bpRw(T[i])}</button>`};
+ const rows=B.F.map((_,i)=>`<div class="bpr"><b>${i+1}</b>${cell('f',i)}${cell('p',i)}</div>`).join('');
+ const any=B.F.some((_,i)=>i+1<=lv&&!b.cf.includes(i+1))||(b.prem&&B.P.some((_,i)=>i+1<=lv&&!b.cp.includes(i+1)));
+ return `<h1>🏅 Батл-пасс</h1><p class="sub">Сезон до 7 января. Каждые ${B.PER} ★ оборота в играх = 1 уровень.</p>
+ <div class="card"><div class="bpt"><b>Уровень ${lv} / ${B.N}</b><small>${lv>=B.N?'Максимум':fmt(into)+' / '+B.PER+' ★ до следующего'}</small></div><div class="bpbar"><i style="width:${Math.round(into/B.PER*100)}%"></i></div>
+ ${b.prem?'<p class="sub" style="margin-top:8px">✅ Премиум активен</p>':`<button class="btn sand" style="margin-top:10px" onclick="bpBuy()">⭐ Премиум — ${B.PRICE} ★ (Telegram)</button>`}
+ ${any?'<button class="btn" style="margin-top:8px" onclick="bpClaim()">Забрать все награды</button>':''}</div>
+ <div class="bpr bph"><span>Ур.</span><span>Бесплатно</span><span>Премиум</span></div>${rows}`},
 advent(){const T=globalThis.STRELA.ADV,td=kyivParts().day,on=advActive(),o=U().adv||[];
  const cells=T.map((r,i)=>{const d=i+1,open=o.includes(d),today=on&&d===td,past=on&&d<td,rw=[r[0]?r[0]+'★':'',r[1]?r[1]+'🎫':''].filter(Boolean).join(' ');
   return `<button class="adc ${open?'open':today?'today':past?'miss':'lock'}" ${today&&!open?'onclick="openAdv()"':'disabled'}><b>${d}</b><small>${open?rw:today?'🎁':past?'—':'🔒'}</small></button>`}).join('');
@@ -991,7 +1026,7 @@ function menuOpen(){const tab=(t,ic,n)=>`<button class="mi ${S.tab===t&&!S.stack
  <div class="bal"><div><span class="star">★</span> ${fmt(u.bal||0)}</div><div>🎫 ${fmt(u.tick||0)}</div></div>
  ${DEMO?`<button class="btn ghost" style="margin-bottom:6px" onclick="menuGo(()=>toggleDemo(false))">🚪 Выйти из демо</button>`:`<button class="btn sand" style="margin-bottom:6px" onclick="menuGo(()=>open_('deposit'))">Пополнить</button>`}
  <div class="sec">Разделы</div>${tab('games','🎮','Игры')}${tab('tasks','📋','Задания')}${tab('tour','🏆','Турнир')}${tab('profile','👤','Профиль')}${IS_ADMIN?tab('admin','🛡','Админ'):''}
- <div class="sec">Бесплатно</div>${advActive()&&!DEMO&&!ADM.off.advent?game('advent','🎄','Адвент-календарь'):''}${(ADM.drop||{}).on!==false?game('drop','📦','Ежедневный дроп'):''}${game('hunt','🗺️','Охота за сокровищами')}${(ADM.boss||{}).on===false?'':game('boss','👹','Босс недели')}${(ADM.earn||{}).on!==false?game('earn','🎬','Заработок'):''}${FREE_KEYS().length?game('free','🎁','Бесплатные кейсы'):''}
+ <div class="sec">Бесплатно</div>${bpActive()&&!DEMO&&!ADM.off.bpass?game('bpass','🏅','Батл-пасс'):''}${advActive()&&!DEMO&&!ADM.off.advent?game('advent','🎄','Адвент-календарь'):''}${(ADM.drop||{}).on!==false?game('drop','📦','Ежедневный дроп'):''}${game('hunt','🗺️','Охота за сокровищами')}${(ADM.boss||{}).on===false?'':game('boss','👹','Босс недели')}${(ADM.earn||{}).on!==false?game('earn','🎬','Заработок'):''}${FREE_KEYS().length?game('free','🎁','Бесплатные кейсы'):''}
  <div class="sec">Игры</div>${game('cases','🧳','Кейсы')}${game('chick','🐥','Цыпа')}${game('dig','⛏️','Шахта')}${game('crash','🏄','Краш')}${game('upgrade','⬆️','Апгрейд')}${game('mines','🦀','Мины')}${game('plinko','🔵','Plinko')}${game('dice','🎲','Dice')}${game('slots','🎰','Слоты')}${game('pvp','⛱️','PvP')}${game('contracts','📜','Контракты')}${game('eggs','🥥','Яйца')}
  <div class="sec">🌐 Язык / Language</div><div class="row" style="gap:6px;padding:0 4px"><button class="btn sm ${LANG==='ru'?'sand':'ghost'}" style="flex:1" onclick="setLang('ru')">🇷🇺 RU</button><button class="btn sm ${LANG==='en'?'sand':'ghost'}" style="flex:1" onclick="setLang('en')">🇬🇧 EN</button></div>
  <div class="sec">Помощь</div><button class="mi" onclick="menuGo(()=>openUrl('https://t.me/${esc(SUPPORT)}'))"><i>💬</i>Поддержка</button>
