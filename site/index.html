@@ -653,7 +653,7 @@ canvas{display:block;width:100%;border-radius:22px}
 <div class="toast" id="toast"></div>
 
 <script src="i18n.js?v=0822ee84"></script>
-<script src="logic.js?v=b18c9f45"></script>
+<script src="logic.js?v=471c20f8"></script>
 <script>
 const {makeLogic,GIFT_LIST,REG_LIST,CASE_DEF,FREE_DEF,EGGS,isStar}=STRELA;
 const tg = window.Telegram && window.Telegram.WebApp; try{tg&&tg.ready();tg&&tg.expand()}catch(e){}
@@ -887,9 +887,9 @@ earn(){return earnHub()},
 earntt(){return earnPage()},
 hunt(){huntOpen();return null},
 boss(){setTimeout(bossLoad);return bossHtml()},
-free(){const K=FREE_KEYS(),card=k=>k==='daily'?caseCard(FREE(k),"freeCase('daily')"):k==='tick'?caseCard(FREE(k),"freeCase('tick')").replace('бесплатно','🎫 1'):k==='promo'?caseCard(FREE(k),"freeCase('promo')").replace('<i>бесплатно</i>',`<i>🎟 ${U().promoCase||0}</i>`):caseCard(FREE(k),"freeCase('ref')").replace('<i>бесплатно</i>','<i>раз в 24ч</i>').replace('class="ccard"','class="ccard friends"');
+free(){const K=FREE_KEYS(),card=k=>k==='xmas'?caseCard(FREE(k),"freeCase('xmas')").replace('бесплатно','🎫 5'):k==='daily'?caseCard(FREE(k),"freeCase('daily')"):k==='tick'?caseCard(FREE(k),"freeCase('tick')").replace('бесплатно','🎫 1'):k==='promo'?caseCard(FREE(k),"freeCase('promo')").replace('<i>бесплатно</i>',`<i>🎟 ${U().promoCase||0}</i>`):caseCard(FREE(k),"freeCase('ref')").replace('<i>бесплатно</i>','<i>раз в 24ч</i>').replace('class="ccard"','class="ccard friends"');
  sheet(`<h2>Бесплатно</h2>${K.length?`<div class="cgrid">${K.map(card).join('')}</div>`:'<div class="empty">Сейчас бесплатных кейсов нет</div>'}`);return null},
-caseOpen(){const c=S.curCase;return `<h1>${c.n}</h1><p class="sub">Цена: ${c.p?`<span class="star">★</span> ${fmt(c.p)}`:S.freeK==='tick'?'🎫 1':S.freeK==='promo'?'🎟 1':'бесплатно'}</p>${c.free&&S.freeK==='daily'?``:''}<div id="rouls">${roulsHtml()}</div>
+caseOpen(){const c=S.curCase;return `<h1>${c.n}</h1><p class="sub">Цена: ${c.p?`<span class="star">★</span> ${fmt(c.p)}`:S.freeK==='xmas'?'🎫 5':S.freeK==='tick'?'🎫 1':S.freeK==='promo'?'🎟 1':'бесплатно'}</p>${c.free&&S.freeK==='daily'?``:''}<div id="rouls">${roulsHtml()}</div>
  ${c.p?`<div class="row cnN" style="gap:6px;margin-bottom:10px">${[1,2,3,4,5].map(n=>`<button class="btn sm ${caseN()===n?'sand':'ghost'}" style="flex:1" onclick="setCaseN(${n})">x${n}</button>`).join('')}</div>`:''}
  <div class="row" style="margin-bottom:12px;gap:6px">${c.p?`<button class="btn ghost" id="demoBtn" onclick="spinCase(1)">🎲 Демо</button>`:''}<button class="btn ${fastSpin()?'sand':'ghost'}" id="fastBtn" onclick="toggleFast()">⚡ Быстро</button><button class="btn ghost" onclick="casePrizes()">🎁 Призы</button></div>
  <button class="btn sand" id="spinBtn" onclick="spinCase()">${c.p?`Крутить за ★ ${fmt(c.p*caseN())}`:'Крутить бесплатно'}</button>
@@ -1196,7 +1196,7 @@ function casesPage(){const q=(S.cq||'').trim().toLowerCase(),sel=S.ccat||'all',d
   ${[['all','Все'],...(FK.length?[['free','Бесплатные']]:[]),...cats.map(k=>[k,k])].map(([k,t])=>`<button class="rch ${sel===k?'on':''}" onclick="S.ccat='${esc(k)}';rerenderCases()">${esc(t)}</button>`).join('')}</div>
   <button class="rch ic" onclick="S.csort=-(S.csort||1);rerenderCases();toast(S.csort>0?'Сначала дешёвые':'Сначала дорогие')">⇅</button></div>
  ${S.csearch?`<div class="field" style="margin:4px 0 8px"><input id="cq" placeholder="🔍 Поиск кейса" value="${esc(S.cq||'')}" oninput="S.cq=this.value;clearTimeout(S.cqT);S.cqT=setTimeout(()=>{rerenderCases();const e=$('#cq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"></div>`:''}
- ${showFree?`<div class="rsec"><div class="rsh"><h2>Бесплатные</h2><small>${FK.length} ${plural(FK.length)}</small></div><div class="rgrid">${FK.map(k=>rcCard(FREE(k),`freeCase('${k}')`,k==='tick'?'🎫 1':k==='promo'?`🎟 ${U().promoCase||0}`:k==='ref'?'раз в 24ч':'Бесплатно')).join('')}</div></div>`:''}
+ ${showFree?`<div class="rsec"><div class="rsh"><h2>Бесплатные</h2><small>${FK.length} ${plural(FK.length)}</small></div><div class="rgrid">${FK.map(k=>rcCard(FREE(k),`freeCase('${k}')`,k==='xmas'?'🎫 5':k==='tick'?'🎫 1':k==='promo'?`🎟 ${U().promoCase||0}`:k==='ref'?'раз в 24ч':'Бесплатно')).join('')}</div></div>`:''}
  ${sel==='free'?'':(sel==='all'?cats:cats.filter(k=>k===sel)).map(sec).join('')||(q?'<div class="card empty">Ничего не найдено</div>':'')}`}
 function rerenderCases(){if(S.stack[S.stack.length-1]!=='cases'&&!(S.tab==='cases'&&!S.stack.length))return;const sc=view.scrollTop;render(casesPage());view.scrollTop=sc}
 function openCase(i){S.curCase=CASES()[i];S.freeK=null;S.spunOnce=0;closeSheet();S.stack.push('caseOpen');render(G.caseOpen());fillStrip();armSpin()}
@@ -1357,7 +1357,7 @@ async function dropClaim(){const b=document.querySelector('#sheet button.sand');
  const [j]=await Promise.all([srv('drop',{},{lock:1,hold:j=>j.prize}),new Promise(r=>setTimeout(r,1300))]);if(!j){if(b)b.disabled=false;if(im)im.classList.remove('shake');return}
  S.drop=j.drop;dropSheet(j.prize);try{tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success')}catch(e){}toast(`+${fmt(j.prize)} ★`)}
 function freeCase(k,ok){if(!FREE_KEYS().includes(k))return toast('Этот кейс удалён');if(k==='promo'&&!ok)return promoSheet();if(k==='ref'||k==='promo'){if(k==='ref'&&!ok)return refSheet();S.curCase=FREE(k);S.freeK=k;S.spunOnce=0;closeSheet();S.stack.push('caseOpen');render(G.caseOpen());fillStrip();setTimeout(spinCase,300);return}
-if(k==='tick'){if(U().tick<1)return toast('Нужен 1 🎫 — приглашай друзей: 3 друга = 1 🎫')}else{{const left=(U().daily||0)+GATE().hours*36e5-Date.now();if(left>0)return toast(`Кейс доступен раз в ${GATE().hours} ч — через ${left>=36e5?Math.ceil(left/36e5)+' ч':Math.ceil(left/6e4)+' мин'}`)}if(GATE().on&&!ok&&(U().shares||0)<GATE().shares)return gateSheet()}
+if(k==='xmas'){if(U().tick<5)return toast('Нужно 5 🎫')}else if(k==='tick'){if(U().tick<1)return toast('Нужен 1 🎫 — приглашай друзей: 3 друга = 1 🎫')}else{{const left=(U().daily||0)+GATE().hours*36e5-Date.now();if(left>0)return toast(`Кейс доступен раз в ${GATE().hours} ч — через ${left>=36e5?Math.ceil(left/36e5)+' ч':Math.ceil(left/6e4)+' мин'}`)}if(GATE().on&&!ok&&(U().shares||0)<GATE().shares)return gateSheet()}
  S.curCase=FREE(k);S.freeK=k;S.spunOnce=0;closeSheet();S.stack.push('caseOpen');render(G.caseOpen());fillStrip();setTimeout(spinCase,300)}
 const rnd01=()=>Math.random();
 const pctFmt=p=>p>=.01?p.toFixed(p<1?2:1)+'%':(+p.toPrecision(1)).toFixed(Math.max(2,-Math.floor(Math.log10(p))))+'%';

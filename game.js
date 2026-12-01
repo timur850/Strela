@@ -28,6 +28,7 @@ function onMark(g, uid, staff) { if (staff || !GAME_IDS.has(g) || !uid || uid ==
 function onCounts() { const now = Date.now(), o = {}; for (const [g, m] of ONLINE) { for (const [u, t] of m) if (now - t > ON_TTL) m.delete(u); if (m.size) o[g] = m.size; } return o; }
 const REF_MIN_DEP = 15;   // со скольки ★ пополнения друга пригласивший получает 5 🎫
 const REF_STEP = 10;   // реф-кейс Friends: 1-й вывод выигрыша — 10 друзей с NFT или Premium, 2-й — 20, 3-й — 30…
+const XMAS_COST = 5;      // 🎄 новогодний кейс за 🎫
 const TICKET_CASE = 1;     // сколько 🎫 стоит кейс за билеты
 const FREE_NFT_REFS = 5;  // NFT из ежедневного кейса выводится после стольких приглашённых  // сколько друзей с NFT или уровнем 2+ нужно для кейса Friends
 
@@ -626,6 +627,9 @@ export class Game {
       c = L.FREE("promo");
       if (!((u.promoCase || 0) > 0)) fail("Нет промо-кейсов — сначала активируй промокод");
       u.promoCase--;
+    } else if (d.free === "xmas") {                // новогодний кейс: 5 🎫, призы только звёзды
+      c = L.FREE("xmas");
+      if (u.tick < XMAS_COST) fail(`Нужно ${XMAS_COST} 🎫`); u.tick -= XMAS_COST;
     } else if (d.free === "daily" || d.free === "tick") {
       c = L.FREE(d.free);
       if (d.free === "tick") { if (u.tick < TICKET_CASE) fail(`Нужно ${TICKET_CASE} 🎫`); u.tick -= TICKET_CASE; }
