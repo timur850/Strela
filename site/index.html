@@ -49,6 +49,14 @@ body.demo #xm .gar{top:12px}
 .bpc{border:0;border-radius:16px;padding:10px 6px;min-height:64px;color:#fff;font-family:Nunito,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(255,255,255,.08);position:relative}
 .bpc .bpi{font-size:24px;line-height:1}.bpc b{font-size:16px;font-weight:900}.bpc small{font-size:10px;font-weight:800;opacity:.85}
 .bprow.ms .bpc{min-height:76px;background:rgba(255,255,255,.13)}.bprow.ms .bpc .bpi{font-size:30px}
+.bpc{--k:255,210,63;overflow:hidden}
+.bpc::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:rgb(var(--k))}
+.bpc.ks{background:linear-gradient(170deg,rgba(var(--k),.22),rgba(255,255,255,.05))}
+.bpc.kt{--k:60,200,255;background:linear-gradient(170deg,rgba(var(--k),.26),rgba(255,255,255,.05))}
+.bpc.kc{--k:200,90,255;background:radial-gradient(circle at 50% 25%,rgba(var(--k),.5),rgba(255,70,170,.14) 75%);box-shadow:0 0 12px rgba(var(--k),.45)}
+.bpc.kl{--k:60,220,120;background:radial-gradient(circle at 50% 25%,rgba(var(--k),.45),rgba(20,120,70,.16) 75%);box-shadow:0 0 12px rgba(var(--k),.4)}
+.bpc.kc .bpi,.bpc.kl .bpi{font-size:30px;animation:dfl 2.6s ease-in-out infinite;filter:drop-shadow(0 0 8px rgba(var(--k),.9))}
+.bpc.kc b,.bpc.kl b{font-size:13px}
 .bpc .bpx{font-style:normal;font-size:11px;font-weight:800;opacity:.95}
 #luckb{display:none;position:fixed;left:12px;bottom:96px;z-index:56;padding:6px 12px;border-radius:999px;background:linear-gradient(135deg,#2fbf71,#1b7a4a);font:900 13px Nunito,sans-serif;color:#fff;box-shadow:0 0 14px rgba(47,191,113,.7);pointer-events:none}
 .bpc.p{border:1.5px solid rgba(255,210,63,.5);background:linear-gradient(160deg,rgba(255,210,63,.18),rgba(255,138,42,.1))}
@@ -941,8 +949,8 @@ cases(){return casesPage()},
 drop(){dropOpen();return null},
 bpass(){const B=globalThis.STRELA.BP,b=U().bp||{xp:0,prem:0,cf:[],cp:[]},xp=b.xp||0,lv=Math.min(B.N,Math.floor(xp/B.PER)),into=lv>=B.N?B.PER:xp%B.PER,pct=Math.round(into/B.PER*100);
  const cell=(t,i)=>{const l=i+1,r=(t==='f'?B.F:B.P)[i],done=(t==='f'?b.cf:b.cp).includes(l),can=l<=lv&&!done&&(t==='f'||b.prem),lock=t==='p'&&!b.prem;
-  const P=bpParts(r),ic=`<span class="bpi">${P[0][0]}</span><b>${P[0][1]}</b>`+P.slice(1).map(x=>`<em class="bpx">+ ${x[0]} ${x[1]}</em>`).join('');
-  return `<button class="bpc ${t==='p'?'p ':''}${done?'done':can?'can':lock?'plock':''}" ${can?`onclick="bpClaim('${t}',${l})"`:'disabled'}>${ic}<small>${done?'✓ Получено':can?'Забрать':l<=lv&&lock?'Нужен Премиум':'Ур. '+l}</small></button>`};
+  const P0=bpParts(r),PR={'🎁':0,'🍀':1,'🎫':2,'⭐':3},P=[...P0].sort((a,b)=>PR[a[0]]-PR[b[0]]),kd={'🎁':'kc','🍀':'kl','🎫':'kt','⭐':'ks'}[P[0][0]],ic=`<span class="bpi">${P[0][0]}</span><b>${P[0][1]}</b>`+P.slice(1).map(x=>`<em class="bpx">+ ${x[0]} ${x[1]}</em>`).join('');
+  return `<button class="bpc ${kd} ${t==='p'?'p ':''}${done?'done':can?'can':lock?'plock':''}" ${can?`onclick="bpClaim('${t}',${l})"`:'disabled'}>${ic}<small>${done?'✓ Получено':can?'Забрать':l<=lv&&lock?'Нужен Премиум':'Ур. '+l}</small></button>`};
  const rows=B.F.map((_,i)=>`<div class="bprow ${(i+1)%5===0?'ms ':''}${i+1<=lv?'reach':''}">${cell('f',i)}<div class="bpn"><i>${i+1}</i></div>${cell('p',i)}</div>`).join('');
  const any=B.F.some((_,i)=>i+1<=lv&&!b.cf.includes(i+1))||(b.prem&&B.P.some((_,i)=>i+1<=lv&&!b.cp.includes(i+1)));
  return `<div class="bph2"><div class="bpring" style="--p:${pct}%"><div><b>${lv}</b><small>уровень</small></div></div><div class="bpinfo"><h2>🏅 Батл-пасс</h2><small>${lv>=B.N?'Максимальный уровень!':fmt(into)+' / '+B.PER+' ★ до уровня '+(lv+1)}</small><div class="bpbar"><i style="width:${pct}%"></i></div></div></div>
