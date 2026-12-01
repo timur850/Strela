@@ -153,6 +153,16 @@ body{font-family:Nunito,system-ui,sans-serif;color:var(--text);background:#05507
 .dropimg.shake img{animation:dsh .13s linear infinite}
 @keyframes dsh{0%{transform:rotate(-6deg) scale(1.04)}50%{transform:rotate(6deg) scale(1.08)}100%{transform:rotate(-6deg) scale(1.04)}}
 .dropwin{position:relative;overflow:hidden;text-align:center;padding:22px 10px;margin:4px 0 10px;border-radius:20px;background:rgba(150,90,255,.25);animation:dwin .45s cubic-bezier(.2,1.6,.4,1)}
+.dropwin{--c:150,90,255;background:radial-gradient(circle at 50% 30%,rgba(var(--c),.55),rgba(var(--c),.18) 70%);box-shadow:0 0 30px rgba(var(--c),.45),inset 0 0 0 1px rgba(var(--c),.6)}
+.dropwin.t1{--c:70,150,255}.dropwin.t2{--c:230,70,200}.dropwin.t3{--c:255,180,50}
+.dropwin .dtier{position:relative;display:inline-block;margin-top:6px;padding:3px 12px;border-radius:999px;font:900 11px Nunito,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:rgba(var(--c),.9);color:#fff}
+.dropwin .dem{position:relative;font-size:64px;animation:dpop .7s cubic-bezier(.2,1.8,.4,1),dfl 3s ease-in-out .7s infinite;filter:drop-shadow(0 0 18px rgba(var(--c),.9))}
+.dropwin.t3 .dem,.dropwin.t2 .dem{font-size:78px}
+.dropwin .sp{position:absolute;bottom:-10px;font-size:16px;opacity:0;animation:dsp 2.4s ease-out infinite;pointer-events:none}
+@keyframes dsp{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translateY(-190px) rotate(40deg) scale(1.1);opacity:0}}
+@keyframes dpop{from{transform:scale(0) rotate(-40deg)}}
+.dpz{flex:1;min-width:28%;text-align:center;padding:8px 6px 6px;border-radius:12px;background:linear-gradient(180deg,rgba(var(--c),.3),rgba(255,255,255,.05));box-shadow:inset 0 2px 0 rgba(var(--c),.95)}
+.dpz.t0{--c:150,160,190}.dpz.t1{--c:70,150,255}.dpz.t2{--c:230,70,200}.dpz.t3{--c:255,180,50}
 .dropwin .burst{position:absolute;inset:-60%;background:repeating-conic-gradient(rgba(255,210,90,.18) 0 10deg,transparent 10deg 20deg);animation:dspin 8s linear infinite}
 @keyframes dwin{from{transform:scale(.6);opacity:0}}@keyframes dspin{to{transform:rotate(360deg)}}
 input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:22px;height:22px;min-width:22px;padding:0;margin:0;accent-color:#ffb43a;flex:0 0 auto}
@@ -1404,13 +1414,15 @@ S.drop=null;
 async function dropOpen(){dropSheet();const j=await srv('drop_state',{},{quiet:1});if(j){S.drop=j.drop;dropSheet()}}
 function dropLeft(t){const ms=Math.max(0,t-Date.now()),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d?`${d} д ${h} ч`:h?`${h} ч ${m} мин`:`${m} мин`}
 const DROP_T=D=>D&&D.period==='week'?['Дроп недели','Раз в неделю','недели','в понедельник']:['Ежедневный дроп','Раз в день','дня','завтра'];
+const DROP_TIER=[['Обычный','⭐'],['Редкий','🌟'],['Эпический','💎'],['Легендарный','👑']];
+const dropTier=(v,pr)=>{const a=[...new Set(pr.map(x=>x[0]))].sort((x,y)=>x-y);if(a.length<2)return 0;const f=a.indexOf(v)/(a.length-1);return f<.3?0:f<.65?1:f<.9?2:3};
 function dropSheet(res,anim){const D=S.drop,T=DROP_T(D);if(!D){sheet(`<h2>📦 ${T[0]}</h2><div class="dropimg"><img src="img/drop.webp" alt=""></div><div class="card empty">Загрузка…</div>`);return}
  const W=D.prizes.reduce((a,x)=>a+x[1],0),left=Math.max(0,D.budget-D.spent),pc=D.budget?left/D.budget*100:0,over=!D.prizes.some(([v])=>v<=left);
  sheet(`<h2>📦 ${T[0]}</h2><p class="sub">${T[1]} бесплатно — звёзды сразу на баланс</p>
- ${res?`<div class="dropwin"><div class="burst"></div><div style="font-size:64px;position:relative">⭐</div><h2 style="margin:4px 0;position:relative">+${fmt(res)} ★</h2><small style="color:var(--muted);position:relative">Уже на балансе</small></div>`:`<div class="dropimg ${anim?'shake':''}"><img src="img/drop.webp" alt=""></div>`}
+ ${res?(()=>{const t=dropTier(res,D.prizes),[tn,te]=DROP_TIER[t],sp=Array.from({length:6+t*5},(_,i)=>`<span class="sp" style="left:${(i*37+13)%92+4}%;animation-delay:${(i*.29%2).toFixed(2)}s">${i%3?'✨':te}</span>`).join('');return `<div class="dropwin t${t}"><div class="burst"></div>${sp}<div class="dem">${te}</div><h2 style="margin:4px 0;position:relative">+${fmt(res)} ★</h2><div class="dtier">${tn}</div><br><small style="color:var(--muted);position:relative">Уже на балансе</small></div>`})():`<div class="dropimg ${anim?'shake':''}"><img src="img/drop.webp" alt=""></div>`}
  <div class="card"><div class="ad-h">Общий фонд ${T[2]}</div><div style="height:12px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:${pc.toFixed(1)}%;background:linear-gradient(90deg,#9a5cff,#ffb43a)"></div></div>
  <p class="sub" style="text-align:left;margin:6px 0 0">Осталось ★ ${fmt(left)} из ${fmt(D.budget)} · забрали ${D.n} чел. · новый через ${dropLeft(D.end)}</p></div>
- <div class="card"><div class="ad-h">Что можно получить</div><div style="display:flex;gap:6px;flex-wrap:wrap">${D.prizes.map(([v,w])=>`<div style="flex:1;min-width:28%;text-align:center;padding:6px;border-radius:12px;background:rgba(255,255,255,.08);opacity:${v<=left?1:.35}"><b class="star">★ ${fmt(v)}</b><br><small style="color:var(--muted)">${(w/W*100).toFixed(w/W<.1?1:0)}%</small></div>`).join('')}</div>
+ <div class="card"><div class="ad-h">Что можно получить</div><div style="display:flex;gap:6px;flex-wrap:wrap">${D.prizes.map(([v,w])=>`<div class="dpz t${dropTier(v,D.prizes)}" style="opacity:${v<=left?1:.35}"><div style="font-size:20px">${DROP_TIER[dropTier(v,D.prizes)][1]}</div><b class="star">★ ${fmt(v)}</b><br><small style="color:var(--muted)">${(w/W*100).toFixed(w/W<.1?1:0)}%</small></div>`).join('')}</div>
  <p class="sub" style="text-align:left;margin:6px 0 0;font-size:12px">Когда фонд почти кончился, крупные призы выпасть уже не могут.</p></div>
  <button class="btn sand" ${!D.on||D.done||over?'disabled':''} onclick="dropClaim()">${!D.on?'Дроп выключен':D.done?`✅ Забрано · следующий через ${dropLeft(D.end)}`:over?`Фонд ${T[2]} закончился`:'📦 Открыть кейс'}</button>`)}
 async function dropClaim(){const b=document.querySelector('#sheet button.sand');if(b)b.disabled=true;const im=document.querySelector('#sheet .dropimg');if(im)im.classList.add('shake');
