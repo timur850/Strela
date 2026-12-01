@@ -674,7 +674,7 @@ function loadShared(){fetch('api/settings',{cache:'no-store'}).then(r=>r.ok?r.js
   SYNC.last=gPart();SYNC.ready=true;IS_ADMIN=calcAdmin();maintShow();applyTheme();document.querySelector('.nav .adm').classList.toggle('vis',IS_ADMIN);
   try{localStorage.setItem('strela_adm',JSON.stringify(ADM))}catch(e){}
   if(location.hash==='#admin'&&IS_ADMIN)setTab('admin');else if(!S.stack.length&&S.tab!=='admin')setTab(S.tab);navBadge()}).catch(()=>{SYNC.ready=true})}
-let DEMO=false,DEMO_URL='';
+let DEMO=false;
 let SUPPORT='StrelaCase_bot_support';let GIFT_ACC='StrelaCase_bot_support'; // аккаунт, куда игроки отправляют подарки
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TASK_TYPES={channel:'📢 Подписка на канал',chat:'💬 Вступить в чат',link:'🔗 Открыть ссылку',story:'📸 История',bio:'🧾 Ссылка в био',home:'🏖️ На рабочий стол'};
@@ -710,7 +710,7 @@ function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('show')
 let BOT_USERNAME='StrelaCase_bot';
 let APP_NAME='STRELA CASE'; /* название — у каждой копии своё (приходит с сервера) */
 /* настройки копии берём у своего сервера — у каждой копии свой бот и свой аккаунт для подарков */
-fetch('api/cfg',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;if(c.bot){BOT_USERNAME=c.bot;try{for(const t of [...(globalThis.STRELA.DEF_TASKS||[]),...(ADM.tasks||[])])if(t.url&&t.url.includes('StrelaCase_bot'))t.url=t.url.replace('StrelaCase_bot',c.bot)}catch(e){}}if(Array.isArray(c.owners)&&c.owners.length)OWNERS=c.owners;if(c.name&&c.name!==APP_NAME){APP_NAME=c.name;document.title=c.name;if(S.tab==='games'&&!S.stack.length)setTab('games')}if(c.giftAcc)GIFT_ACC=String(c.giftAcc).replace('@','');if(c.support)SUPPORT=String(c.support).replace('@','');DEMO=!!c.demo;DEMO_URL=c.demoUrl||'';if(DEMO){document.body.classList.add('demo');if(!S.stack.length)setTab(S.tab)}else if(DEMO_URL&&S.tab==='profile'&&!S.stack.length)setTab('profile');STARS_BOT=c.starsBot||'';STARS_APP=!!c.starsApp;try{IS_ADMIN=calcAdmin();document.querySelector('.nav .adm').classList.toggle('vis',IS_ADMIN)}catch(e){}}).catch(()=>{});
+fetch('api/cfg',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;if(c.bot){BOT_USERNAME=c.bot;try{for(const t of [...(globalThis.STRELA.DEF_TASKS||[]),...(ADM.tasks||[])])if(t.url&&t.url.includes('StrelaCase_bot'))t.url=t.url.replace('StrelaCase_bot',c.bot)}catch(e){}}if(Array.isArray(c.owners)&&c.owners.length)OWNERS=c.owners;if(c.name&&c.name!==APP_NAME){APP_NAME=c.name;document.title=c.name;if(S.tab==='games'&&!S.stack.length)setTab('games')}if(c.giftAcc)GIFT_ACC=String(c.giftAcc).replace('@','');if(c.support)SUPPORT=String(c.support).replace('@','');STARS_BOT=c.starsBot||'';STARS_APP=!!c.starsApp;try{IS_ADMIN=calcAdmin();document.querySelector('.nav .adm').classList.toggle('vis',IS_ADMIN)}catch(e){}}).catch(()=>{});
 const refLink=()=>`https://t.me/${BOT_USERNAME}?start=ref_${ME.id}`;
 function copyText(t){const done=()=>toast('Ссылка скопирована 🌴'),old=()=>{try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();ok?done():toast('Не удалось скопировать — зажми ссылку и скопируй')}catch(e){toast('Не удалось скопировать — зажми ссылку и скопируй')}};
  try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,old);else old()}catch(e){old()}}
@@ -719,10 +719,13 @@ function shareRef(){const u='https://t.me/share/url?url='+encodeURIComponent(ref
 function sync(me,hold){if(!me)return;const u=U();u.bal=Math.max(0,me.bal-(hold||0));u.tick=me.tick;u.inv=me.inv||[];u.done=me.done||{};u.daily=me.daily||0;u.shares=me.shares||0;u.freeLock=me.freeLock||[];u.refQ=me.refQ||0;u.refDaily=me.refDaily||0;u.refD=me.refD||{};u.promoCase=me.promoCase||0;u.refLock=me.refLock||[];u.refF=me.refF||0;u.refNeed=me.refNeed||10;u.refPaid=me.refPaid||0;u.refWdFee=me.refWdFee||150;u.refCount=me.refCount||0;u.refEarn=me.refEarn||0;u.hunt=me.hunt||null;u.ps=me.ps||null;u.hist=me.hist||[];u.lvl=me.lvl||0;u.nick=me.nick||null;u.fdbOk=me.fdbOk!==false;upd()}
 let busy=false;
 const DEVID=(()=>{let v='';try{v=localStorage.getItem('strela_dv')||'';if(!/^[a-z0-9]{16}$/.test(v)){v=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('strela_dv',v)}}catch(e){}return v})();   // метка устройства — для поиска мульти-аккаунтов
+/* 🎬 ДЕМО-режим: отдельный виртуальный аккаунт (1000 ★, все игры выигрышные), реальный баланс и данные не затрагиваются */
+function toggleDemo(on){DEMO=!!on;document.body.classList.toggle('demo',DEMO);try{closeSheet()}catch(e){}S.stack.length=0;
+ srv('me',{},{quiet:1}).then(j=>{navBadge();setTab('games');toast(DEMO?'🎬 Демо-режим: виртуальные ★':'Вернулись к реальному аккаунту')})}
 async function srv(op,body,o){o=o||{};
  if(!(tg&&tg.initData)){if(!o.quiet)toast('Открой игру через бота в Telegram');return null}
  if(o.lock){if(busy)return null;busy=true}
- try{const r=await fetch('api/game/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:tg.initData,dv:DEVID},body||{}))});
+ try{const r=await fetch('api/game/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:tg.initData,dv:DEVID,demo:DEMO?1:0},body||{}))});
   const j=await r.json();
   if(!j.ok){if(j.me)sync(j.me);if(!o.quiet)toast(j.err||'Ошибка');return null}
   if(j.me)sync(j.me,o.hold?o.hold(j):0);if(j.hunt)setTimeout(()=>huntFx(j.hunt),HUNT_DELAY[op]||300);return j}
@@ -799,7 +802,7 @@ tour(){
 profile(){
   const inv=U().inv.map((s,i)=>{const g=giftBy(s);if(refLocked(s))return `<div class="case">${gi(g)}<small>🔒 ${g.name}</small><button class="btn sm sand" style="width:100%;margin-top:6px;padding:6px" onclick="askWithdraw(${i})">📤 Вывести</button></div>`;return `<div class="case">${gi(g)}<small>${g.name}</small><button class="btn sm sand" style="width:100%;margin-top:6px;padding:6px" onclick="sellGift(${i})">★ ${fmt(g.price)}</button>${isStar(g)||g.price<MIN_WD()?'':`<button class="btn sm ghost" style="width:100%;margin-top:4px;padding:6px" onclick="askWithdraw(${i})">📤 Вывести</button>`}</div>`}).join('');
   return `${profTop()}${statsBlock()}
-  <div class="card plist"><button onclick="rulesSheet()"><i>📜</i>Правила<em>›</em></button>${DEMO?'':`<button onclick="fairSheet()"><i>🛡</i>Честная игра<em>›</em></button>`}${(!DEMO&&DEMO_URL)?`<button onclick="openUrl(DEMO_URL)"><i>🎬</i>Демо-версия (для роликов)<em>›</em></button>`:''}<button onclick="openUrl('https://t.me/'+SUPPORT)"><i>💬</i>Поддержка<em>›</em></button><button onclick="S.langOpen=!S.langOpen;setTab('profile')"><i>🌐</i>Язык · ${LANG==='en'?'English':'Русский'}<em>›</em></button></div>
+  <div class="card plist"><button onclick="rulesSheet()"><i>📜</i>Правила<em>›</em></button>${DEMO?'':`<button onclick="fairSheet()"><i>🛡</i>Честная игра<em>›</em></button>`}<button onclick="toggleDemo(${DEMO?'false':'true'})"><i>${DEMO?'🚪':'🎬'}</i>${DEMO?'Выйти из демо-режима':'Демо-режим (для роликов)'}<em>›</em></button><button onclick="openUrl('https://t.me/'+SUPPORT)"><i>💬</i>Поддержка<em>›</em></button><button onclick="S.langOpen=!S.langOpen;setTab('profile')"><i>🌐</i>Язык · ${LANG==='en'?'English':'Русский'}<em>›</em></button></div>
   ${S.langOpen?langCard():''}
   <div class="row" style="align-items:center;margin:18px 0 10px"><h1 style="font-size:22px;flex:1;text-align:left">Ваши подарки</h1>${U().inv.length?`<button class="btn sm ghost" onclick="sellAll()">Продать все</button>`:''}</div>
   ${U().inv.length&&MIN_WD()?`<p class="sub" style="margin:-4px 0 10px">📤 Вывод в Telegram — для подарков от ${fmt(MIN_WD())} ★</p>`:''}
@@ -814,7 +817,7 @@ admin(){return adminView()}
 };
 const MIN_WD=()=>Math.max(0,Math.round(ADM.minWd??100));
 const WD_FEE=()=>Math.max(0,Math.min(50,+(ADM.wdFee??5)||0)),wdFeeOf=g=>WD_FEE()?Math.ceil(g.price*WD_FEE()/100):0;
-function askWithdraw(i){const g=giftBy(U().inv[i]);if(!g)return;const RL=refLocked(g.slug);if(!RL&&g.price<MIN_WD())return toast(`Вывод — от ${MIN_WD()} ★`);if(RL&&(U().refF||0)<(U().refNeed||10))return refSheet(i);
+function askWithdraw(i){if(DEMO)return toast('Демо-режим: вывод отключён');const g=giftBy(U().inv[i]);if(!g)return;const RL=refLocked(g.slug);if(!RL&&g.price<MIN_WD())return toast(`Вывод — от ${MIN_WD()} ★`);if(RL&&(U().refF||0)<(U().refNeed||10))return refSheet(i);
  if(RL){const fee=U().refWdFee||150,paid=(U().refPaid||0)>0;return sheet(`<h1>Вывод подарка</h1><div style="text-align:center;font-size:64px;margin:10px 0">${gi(g)}</div><p class="sub">${esc(g.name)} · ★ ${fmt(g.price)} · из реф-кейса Friends</p>
   <div class="card" style="text-align:center">${paid?'✅ Вывод оплачен':`Вывод подарка из Friends — <b><span class="star">★</span> ${fmt(fee)}</b><br><small style="color:var(--muted)">Оплата звёздами с баланса Telegram (не с баланса игры). Если вывод отменится — оплата сохранится на следующий раз.</small>`}</div>
   <button class="btn sand" style="margin-top:14px" onclick="${paid?`withdraw(${i})`:`rwdPay(${i})`}">${paid?'📤 Вывести':`⭐ Оплатить ${fmt(fee)} ★ и вывести`}</button>`)}
@@ -827,7 +830,7 @@ async function rwdPay(i){if(!(tg&&tg.initData&&tg.openInvoice))return toast('О�
 function rwdClaim(payload,i,n){API('api/stars/claim',{payload}).then(j=>{if(j.ok&&j.wait&&n<30)return setTimeout(()=>rwdClaim(payload,i,n+1),1500);
  if(j.me)sync(j.me);if(j.ok){closeSheet();withdraw(i)}else if(j.err)toast(j.err)}).catch(()=>n<30&&setTimeout(()=>rwdClaim(payload,i,n+1),2000))}
 let wdBusy=false;
-async function withdraw(i){const s=U().inv[i],g=giftBy(s);if(!g||wdBusy)return;
+async function withdraw(i){if(DEMO)return toast('Демо-режим: вывод отключён');const s=U().inv[i],g=giftBy(s);if(!g||wdBusy)return;
  if(!(tg&&tg.initData))return toast('Открой игру через бота в Telegram');
  if(ADM.banned.includes(ME.id))return toast('Аккаунт заблокирован');
  wdBusy=true;try{const j=await API('api/withdraw',{i,slug:s});
@@ -957,7 +960,7 @@ function menuOpen(){const tab=(t,ic,n)=>`<button class="mi ${S.tab===t&&!S.stack
  game=(id,ic,n)=>ADM.off[id]?'':`<button class="mi" onclick="menuGo(()=>{setTab('games');open_('${id}')})"><i>${ic}</i>${n}<em>›</em></button>`,u=U();
  $('#drw').innerHTML=`<div class="dh"><img src="img/gift.webp" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(ME.username?'@'+ME.username:(ME.name||'Игрок'))}</small></div></div>
  <div class="bal"><div><span class="star">★</span> ${fmt(u.bal||0)}</div><div>🎫 ${fmt(u.tick||0)}</div></div>
- <button class="btn sand" style="margin-bottom:6px" onclick="menuGo(()=>open_('deposit'))">Пополнить</button>
+ ${DEMO?`<button class="btn ghost" style="margin-bottom:6px" onclick="menuGo(()=>toggleDemo(false))">🚪 Выйти из демо</button>`:`<button class="btn sand" style="margin-bottom:6px" onclick="menuGo(()=>open_('deposit'))">Пополнить</button>`}
  <div class="sec">Разделы</div>${tab('games','🎮','Игры')}${tab('tasks','📋','Задания')}${tab('tour','🏆','Турнир')}${tab('profile','👤','Профиль')}${IS_ADMIN?tab('admin','🛡','Админ'):''}
  <div class="sec">Бесплатно</div>${(ADM.drop||{}).on!==false?game('drop','📦','Ежедневный дроп'):''}${game('hunt','🗺️','Охота за сокровищами')}${(ADM.boss||{}).on===false?'':game('boss','👹','Босс недели')}${(ADM.earn||{}).on!==false?game('earn','🎬','Заработок'):''}${FREE_KEYS().length?game('free','🎁','Бесплатные кейсы'):''}
  <div class="sec">Игры</div>${game('cases','🧳','Кейсы')}${game('chick','🐥','Цыпа')}${game('dig','⛏️','Шахта')}${game('crash','🏄','Краш')}${game('upgrade','⬆️','Апгрейд')}${game('mines','🦀','Мины')}${game('plinko','🔵','Plinko')}${game('dice','🎲','Dice')}${game('slots','🎰','Слоты')}${game('pvp','⛱️','PvP')}${game('contracts','📜','Контракты')}${game('eggs','🥥','Яйца')}

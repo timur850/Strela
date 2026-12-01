@@ -2,7 +2,7 @@
 // Секрет BOT_TOKEN задаётся в Cloudflare: Settings → Variables and Secrets.
 // После деплоя один раз открой https://<твой-воркер>.workers.dev/setup
 
-import { Game, GameError } from "./game.js";
+import { Game, GameError, demoStore } from "./game.js";
 import { CONFIG } from "./config.js";
 const { DEF_TASKS } = globalThis.STRELA;
 
@@ -203,7 +203,7 @@ export class Store {
     if (key.startsWith("op/") && req.method === "POST") {
       const b = await req.json(), name = key.slice(3);
       try {
-        const res = await new Game(this.state.storage).run(name, b.uid, b.name, b.d || {}, b.admin);
+        const res = await (b.demo ? new Game(demoStore(this.state.storage), true) : new Game(this.state.storage)).run(name, b.uid, b.name, b.d || {}, b.admin);
         if (name.startsWith("pvp") || name.startsWith("admin/bc")) await this.schedule();
         return json(res);
       }
@@ -301,8 +301,8 @@ async function setupBot(env, origin, hookKey, dropPending) {
   return { a, b };
 }
 
-const op = async (env, name, uid, uname, d, admin) =>
-  (await store(env).fetch("https://s/op/" + name, { method: "POST", body: JSON.stringify({ uid, name: uname, d, admin }) })).json();
+const op = async (env, name, uid, uname, d, admin, demo) =>
+  (await store(env).fetch("https://s/op/" + name, { method: "POST", body: JSON.stringify({ uid, name: uname, d, admin, demo: !!demo }) })).json();
 const uname = u => u.username ? "@" + u.username : ([u.first_name, u.last_name].filter(Boolean).join(" ") || "Игрок");
 const PUBLIC_OPS = new Set(["pvp_state", "me", "case", "egg", "upgrade", "contract", "crash_state", "crash_bet", "crash_cash", "mines_bet", "mines_open", "mines_cash", "plinko", "dice", "slots", "pvp", "sell", "sellall", "task_start", "share", "dig", "drop", "drop_state", "hunt_state", "hunt_claim", "earn_apply", "earn_mine", "wallet", "level_claim", "chick_state", "chick_bet", "chick_step", "chick_cash", "promo", "boss_state"]);   // ref_qualify / ref_pending вызывает только сервер
 const ADMIN_OPS = new Set(["earn_list", "earn_done", "give", "tick", "gift", "stats", "resetstats", "resetall", "resettour", "wd_done", "bc_start", "bc_stop", "bc_test", "cp_token", "uinfo", "tourkick", "promo_list", "promo_save", "promo_del", "refs", "refundo", "ub_key", "multi"]);
@@ -651,9 +651,7 @@ export default {
 
     // общие настройки админки
     // настройки этой копии для мини-аппа: юзернейм бота, владельцы, куда слать подарки
-    if (CONFIG.DEMO && (path === "/ext/credit" || path === "/api/withdraw" || path === "/api/giftcheck" || path.startsWith("/api/stars/") || path.startsWith("/api/cp/") || path.startsWith("/api/ton/") || path.startsWith("/api/ub/")))
-      return json({ ok: false, err: "Демо-версия: пополнение и вывод отключены" }, 403);   // 🎬 демо: реальные деньги и подарки не принимаются
-    if (path === "/api/cfg") return json({ name: NAME, demo: !!CONFIG.DEMO, demoUrl: CONFIG.DEMO ? "" : String(CONFIG.DEMO_URL || ""), bot: await botName(env).catch(() => ""), owners: OWNERS, giftAcc: CONFIG.GIFT_ACC, support: SUPPORT, starsBot: await starsBot(env), starsApp: !!(_sb && _sb.app), starsErr: (_sb && _sb.err) || "" });
+    if (path === "/api/cfg") return json({ name: NAME, bot: await botName(env).catch(() => ""), owners: OWNERS, giftAcc: CONFIG.GIFT_ACC, support: SUPPORT, starsBot: await starsBot(env), starsApp: !!(_sb && _sb.app), starsErr: (_sb && _sb.err) || "" });
     if (path === "/api/settings") {
       if (req.method === "GET") return json(await loadSettings(env));
       if (req.method === "POST") {
@@ -855,6 +853,7 @@ export default {
       const u = await checkInitData(d.initData || "", env.BOT_TOKEN || ""); if (u) await seenOwner(env, u);
       if (!u) return json({ ok: false, err: "Открой игру через бота в Telegram" }, 403);
       { const ms = (["me", "crash_state", "pvp_state"].includes(name)) ? null : await maintStop(env, u); if (ms) return ms; }
+      const demo = d.demo === 1 || d.demo === true; delete d.demo;   // 🎬 демо-режим: отдельный виртуальный аккаунт (game.js пускает только игровые операции)
       delete d.initData; delete d.gate; delete d.subOk; delete d.subWhy;
       if (name === "case" && d.free === "daily") {          // бесплатный кейс: условия из настроек
         const g = (await loadSettings(env)).freeGate;
@@ -866,11 +865,11 @@ export default {
       d._prem = !!u.is_premium;   // Premium из initData (подписано Telegram) — игра сама засчитает приглашённого
       d._dv = /^[a-z0-9]{8,32}$/i.test(String(d.dv || "")) ? String(d.dv) : ""; delete d.dv;   // метка устройства из мини-аппа
       d._ip = await ipHash(env, req.headers.get("CF-Connecting-IP") || "");                  // хэш IP — сам адрес не храним
-      const res = await op(env, name, u.id, uname(u), d);
-      if (name === "case" && d.free === "ref" && res && res.ok && !u.is_premium && res.me && res.me.refMe === 0) {   // приглашённый открыл реф-кейс без Premium — проверяем NFT в профиле
+      const res = await op(env, name, u.id, uname(u), d, false, demo);
+      if (!demo && name === "case" && d.free === "ref" && res && res.ok && !u.is_premium && res.me && res.me.refMe === 0) {   // приглашённый открыл реф-кейс без Premium — проверяем NFT в профиле
         const why = await refGood(env, u.id, false); if (why) await op(env, "ref_qualify", u.id, uname(u), { why });
       }
-      if (name === "earn_apply" && res.ok && res.earn) {   // новая заявка на оплату ролика → владельцам и админам
+      if (!demo && name === "earn_apply" && res.ok && res.earn) {   // новая заявка на оплату ролика → владельцам и админам
         const x = res.earn, e = s => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
         const K = { gameplay: "Геймплей", gifts: "Подарки Telegram", creative: "Креатив" };
         const text = `🎬 <b>Заявка на оплату ролика</b>\n\n👤 ${e(uname(u))} · ID <code>${u.id}</code>\n📂 ${K[x.kind]}\n👁 Просмотры: <b>${x.views.toLocaleString("ru-RU")}</b>\n🔗 ${e(x.url)}` + (x.note ? `\n📝 ${e(x.note)}` : "") + `\n\nОплатить или отклонить: /admin → 🎬 Заработок`;

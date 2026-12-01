@@ -2,12 +2,22 @@
 // Здесь хранятся баланс, билеты и подарки игроков, и здесь же решается результат каждой игры.
 // Мини-апп только показывает анимацию того, что вернул сервер, поэтому подделать выигрыш нельзя.
 import "./site/logic.js";
-import { CONFIG } from "./config.js";
 const { makeLogic, DEF_TASKS, EGGS, SLOT_BET, SLOT_SYMS, CRASH_K, isStar, LEVELS, CHICK_D } = globalThis.STRELA;
 // онлайн по играм: кто был в игре за последние 5 минут (в памяти, без записи в базу)
-// 🎬 демо-копия (CONFIG.DEMO): виртуальный баланс, все игры выигрышные, реальные деньги не принимаются и не выводятся
-const DEMO = !!CONFIG.DEMO;
-const DEMO_BLOCK = new Set(["withdraw", "withdraw_done", "withdraw_undo", "gift_dep", "claim_stars", "credit_ton", "credit_ext", "credit_cp"]);
+// 🎬 ДЕМО-режим внутри мини-аппа: у игрока отдельный виртуальный аккаунт (1000 ★), все игры выигрышные.
+// Хранилище демо — отдельное (префикс dm:), общие только настройки: статистика, турнир, лента, краш-раунд, реальные балансы не затрагиваются.
+const DEMO_START = 1000;
+const DEMO_OPS = new Set(["me", "case", "egg", "upgrade", "contract", "crash_state", "crash_bet", "crash_cash", "mines_bet", "mines_open", "mines_cash", "chick_state", "chick_bet", "chick_step", "chick_cash", "plinko", "dice", "slots", "sell", "sellall"]);
+export function demoStore(real) {
+  const own = k => (k === "settings" ? k : "dm:" + k);
+  const strip = m => { const r = new Map(); for (const [k, v] of m) r.set(k.slice(3), v); return r; };
+  return {
+    get: k => Array.isArray(k) ? real.get(k.map(own)).then(strip) : real.get(own(k)),
+    put: (k, v) => typeof k === "object" && k !== null ? real.put(Object.fromEntries(Object.entries(k).map(([a, b]) => [own(a), b]))) : (k === "settings" ? Promise.resolve() : real.put(own(k), v)),
+    delete: k => Array.isArray(k) ? real.delete(k.map(own)) : real.delete(own(k)),
+    list: (o = {}) => real.list({ ...o, prefix: "dm:" + (o.prefix || "") }).then(strip),
+  };
+}
 const ONLINE = new Map(), ON_TTL = 5 * 60e3;
 const FEED_MIN = 50;
 const feedOk = (gift, amount) => (gift && !isStar(gift) && !gift.reg) || amount >= FEED_MIN;
@@ -76,7 +86,7 @@ const HUNT_CHECK = {
 };
 
 export class Game {
-  constructor(storage) { this.s = storage; }
+  constructor(storage, demo) { this.s = storage; this.demo = !!demo; }
 
   async settings() {
     const raw = await this.s.get("settings");
@@ -88,7 +98,7 @@ export class Game {
     this.isNew = !u;
     if (!u) {
       const st = this.st;
-      u = { name: name || "Игрок", bal: Math.max(0, Math.round(DEMO ? (+CONFIG.DEMO_START || 1000) : (+st.startBal || 0))), tick: Math.max(0, Math.round(+st.startTick || 0)), inv: [], done: {}, daily: 0, t: Date.now() };
+      u = { name: name || "Игрок", bal: Math.max(0, Math.round(this.demo ? DEMO_START : (+st.startBal || 0))), tick: Math.max(0, Math.round(+st.startTick || 0)), inv: [], done: {}, daily: 0, t: Date.now() };
     }
     if (name) u.name = name;
     return u;
@@ -406,6 +416,7 @@ export class Game {
     return { ok: true, counted: true, got, n: c.n };
   }
   async run(op, uid, name, d, isAdmin) {
+    if (this.demo && !DEMO_OPS.has(op)) throw new GameError("В демо-режиме это недоступно");
     await this.init();
     uid = String(uid);
     if (op.startsWith("pvp")) await this.pvpTick();   // до загрузки игрока: тик может начислить ему выигрыш
@@ -458,7 +469,6 @@ export class Game {
     if (banned && op !== "me") fail("Аккаунт заблокирован");
     const fn = this["op_" + op];
     if (!fn) fail("Неизвестное действие");
-    if (DEMO && DEMO_BLOCK.has(op)) fail("Демо-версия: пополнение и вывод отключены");
     this._hf = null; this._op = op; this._gk = this.gameKey(op, d); this.huntEnsure(u);
     if (GIFT_BET_OPS.has(op) && d && d.gi != null) {   // ставка подарком: подарок уходит, его цена становится ставкой (выигрыш — звёздами)
       const i = this.invIndex(u, d.gi, d.gs), gf = this.L.giftBy(u.inv[i]);
@@ -628,11 +638,11 @@ export class Game {
       const n = Math.max(1, Math.min(5, Math.floor(+d.n) || 1));   // открытие 1–5 кейсов за раз
       await this.charge(u, c.p * n);
       const prizes = [];
-      for (let k = 0; k < n; k++) { const gk = DEMO ? this.demoBest(c) : L.caseGift(c); await this.giveGift(u, uid, gk, "Кейс " + c.n); prizes.push(gk.slug); }
+      for (let k = 0; k < n; k++) { const gk = this.demo ? this.demoBest(c) : L.caseGift(c); await this.giveGift(u, uid, gk, "Кейс " + c.n); prizes.push(gk.slug); }
       await this.huntHit(u, uid, { t: "case", name: c.n }, c.p);
       return { prize: prizes[0], prizes };
     }
-    const g = DEMO ? this.demoBest(c) : L.caseGift(c);
+    const g = this.demo ? this.demoBest(c) : L.caseGift(c);
     await this.giveGift(u, uid, g, "Кейс " + c.n);
     if (d.free === "daily" && !isStar(g)) (u.freeLock = u.freeLock || []).push(g.slug);   // NFT из ежедневного — вывод после 5 приглашённых
     if (d.free === "ref") { if (!isStar(g)) (u.refLock = u.refLock || []).push(g.slug); u.rOpen = 1; await this.refFreeCount(u); }   // только вывести, и только после друзей
@@ -727,7 +737,7 @@ export class Game {
     if (!EGGS.some(e => e[2] === price)) fail("Нет такого яйца");
     if ((this.st.off || {}).eggs) fail("Игра выключена");
     await this.charge(u, price);
-    const g = (DEMO && this.demoPool(price)) || this.L.pickGift(price, this.L.R("eggs"));
+    const g = (this.demo && this.demoPool(price)) || this.L.pickGift(price, this.L.R("eggs"));
     await this.giveGift(u, uid, g, GAME_NAMES.egg);
     await this.huntHit(u, uid, { t: "egg", price }, price);
     return { prize: g.slug };
@@ -742,7 +752,7 @@ export class Game {
     this.noRefLock(u, a.slug);
     const wasLocked = this.lockedTake(u, a.slug);
     u.inv.splice(i, 1); await this.stat("bets", a.price); await this.betNoCharge(u, a.price);
-    const roll = DEMO ? rand() * ch : rand() * 100, won = roll < ch;              // где остановится стрелка колеса
+    const roll = this.demo ? rand() * ch : rand() * 100, won = roll < ch;              // где остановится стрелка колеса
     if (won) { await this.giveGift(u, uid, b, GAME_NAMES.upgrade); if (wasLocked && !isStar(b)) (u.freeLock = u.freeLock || []).push(b.slug); }   // блок вывода переходит на новый подарок
     (u.glog = u.glog || []).unshift({ k: "up", a: a.slug, b: b.slug, ch: +ch.toFixed(2), roll: +roll.toFixed(2), won, t: Date.now() }); u.glog = u.glog.slice(0, 50);
     await this.gstat("upgrade", a.price, won ? b.price : 0);
@@ -761,7 +771,7 @@ export class Game {
     for (const s of items) { const k = inv.indexOf(s); if (k < 0) fail("Подарок не найден, обнови страницу"); inv.splice(k, 1); }
     const sum = items.reduce((s, x) => s + ((L.giftBy(x) || {}).price || 0), 0);
     u.inv = inv; await this.stat("bets", sum); await this.betNoCharge(u, sum);
-    const g = (DEMO && this.demoPool(sum)) || L.pickGift(sum, L.R("contract"));
+    const g = (this.demo && this.demoPool(sum)) || L.pickGift(sum, L.R("contract"));
     await this.giveGift(u, uid, g, GAME_NAMES.contract);
     if (wasLocked && !isStar(g)) (u.freeLock = u.freeLock || []).push(g.slug);
     await this.gstat("contract", sum, g.price);
@@ -776,7 +786,7 @@ export class Game {
     const now = Date.now(); let r = await this.s.get("crash:cur");
     if (!r || now >= this.crashEnd(r) + 3000) {                  // 3 секунды паузы после краша
       if (r) { const h = (await this.s.get("crash:hist")) || []; h.unshift(r.at); await this.s.put("crash:hist", h.slice(0, 20)); }
-      r = { id: now.toString(36) + randInt(1e4).toString(36), start: now + 6000, at: DEMO ? +(25 + rand() * 75).toFixed(2) : this.L.crashPoint(), players: [] };   // 6 секунд на ставки
+      r = { id: now.toString(36) + randInt(1e4).toString(36), start: now + 6000, at: this.demo ? +(25 + rand() * 75).toFixed(2) : this.L.crashPoint(), players: [] };   // 6 секунд на ставки
       await this.s.put("crash:cur", r);
     }
     return r;
@@ -836,7 +846,7 @@ export class Game {
     const i = Math.round(+d.i);
     if (!(i >= 0 && i < g.n * g.n)) fail("Неверная клетка");
     if (g.open.includes(i)) return { safe: true, mult: this.L.minesMult(g.n, g.open.length) };
-    if (DEMO && g.bombs.includes(i)) {            // демо: мина «переезжает» на свободную клетку
+    if (this.demo && g.bombs.includes(i)) {            // демо: мина «переезжает» на свободную клетку
       const free = []; for (let j = 0; j < g.n * g.n; j++) if (j !== i && !g.open.includes(j) && !g.bombs.includes(j)) free.push(j);
       g.bombs = g.bombs.filter(b => b !== i); if (free.length) g.bombs.push(free[randInt(free.length)]);
     }
@@ -879,7 +889,7 @@ export class Game {
     const k = "g:chick:" + uid, g = await this.s.get(k);
     if (!g) fail("Сначала сделай ставку");
     const [p, lanes] = CHICK_D[g.d] || CHICK_D[0];
-    if (!DEMO && rand() >= p) { await this.s.delete(k); return { dead: true, step: g.step + 1 }; }
+    if (!this.demo && rand() >= p) { await this.s.delete(k); return { dead: true, step: g.step + 1 }; }
     g.step++;
     const mult = this.L.chickMult(g.d, g.step);
     if (g.step >= lanes) {                       // дошла до конца — выигрыш сам
@@ -903,7 +913,7 @@ export class Game {
     const risk = [0, 1, 2].includes(+d.risk) ? +d.risk : 0, v = bet(d.bet); if (!v) fail("Неверная ставка");
     await this.charge(u, v);
     let path = Array.from({ length: 8 }, () => rand() < .5 ? 1 : 0), k = path.reduce((a, b) => a + b, 0);
-    if (DEMO) {                                   // демо: всегда самая выгодная лунка
+    if (this.demo) {                                   // демо: всегда самая выгодная лунка
       const pm = this.L.PM(risk); k = pm.indexOf(Math.max(...pm));
       path = Array.from({ length: 8 }, (_, i) => (i < k ? 1 : 0)).sort(() => rand() - .5);
     }
@@ -921,7 +931,7 @@ export class Game {
     const over = d.dir === "over";
     await this.charge(u, v);
     let roll = randInt(10000) / 100;                            // 0.00 … 99.99
-    if (DEMO) { const x = randInt(Math.max(1, Math.round(ch * 100))) / 100; roll = over ? Math.min(99.99, +(100 - ch + x).toFixed(2)) : x; }   // демо: всегда выигрыш
+    if (this.demo) { const x = randInt(Math.max(1, Math.round(ch * 100))) / 100; roll = over ? Math.min(99.99, +(100 - ch + x).toFixed(2)) : x; }   // демо: всегда выигрыш
     const won = over ? roll >= 100 - ch : roll < ch;
     const mult = won ? L.diceMult(ch) : 0;
     await this.payout(u, uid, v * mult, GAME_NAMES.dice);
@@ -932,7 +942,7 @@ export class Game {
   async op_slots(u, uid) {
     await this.charge(u, SLOT_BET);
     let res = [0, 1, 2].map(() => SLOT_SYMS[randInt(SLOT_SYMS.length)]);
-    if (DEMO) { const sy = SLOT_SYMS[randInt(SLOT_SYMS.length)]; res = [sy, sy, sy]; }   // демо: всегда три в ряд
+    if (this.demo) { const sy = SLOT_SYMS[randInt(SLOT_SYMS.length)]; res = [sy, sy, sy]; }   // демо: всегда три в ряд
     const mult = this.L.slotsMult(res);
     await this.payout(u, uid, SLOT_BET * mult, GAME_NAMES.slots);
     await this.huntHit(u, uid, { t: "slots", three: res[0] === res[1] && res[1] === res[2] }, SLOT_BET);
