@@ -26,13 +26,33 @@ body.demo #xm .gar{top:12px}
 @keyframes xmb{0%,100%{opacity:1}50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){#xm .bulb{animation:none}}
 /* 🏅 батл-пасс */
-.bpr{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px}
-.bpr b{text-align:center;opacity:.8}.bph{margin:14px 0 6px;font-size:12px;font-weight:800;opacity:.7;text-align:center}
-.bpc{border:0;border-radius:12px;padding:10px 6px;font:800 13px Nunito,sans-serif;color:#fff;background:rgba(255,255,255,.1)}
-.bpc.can{background:linear-gradient(135deg,#ff8a2a,#e0431f);box-shadow:0 0 12px rgba(255,138,42,.6)}
-.bpc.done{background:linear-gradient(135deg,#2fbf71,#1b7a4a)}.bpc.plock{opacity:.55;background:rgba(150,110,255,.25)}
-.bpt{display:flex;justify-content:space-between;align-items:baseline}
-.bpbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}.bpbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff8a2a)}
+.bph2{display:flex;gap:14px;align-items:center;padding:16px;border-radius:22px;background:linear-gradient(135deg,#5b2bd6,#c2410c);box-shadow:0 10px 30px rgba(91,43,214,.35);position:relative;overflow:hidden}
+.bph2::after{content:'';position:absolute;inset:0;background:radial-gradient(120px 80px at 85% 0,rgba(255,255,255,.25),transparent);pointer-events:none}
+.bpring{--p:0%;width:84px;height:84px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:conic-gradient(#ffd23f var(--p),rgba(255,255,255,.2) 0)}
+.bpring>div{width:68px;height:68px;border-radius:50%;background:#2a1466;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bpring b{font-size:28px;font-weight:900;line-height:1}.bpring small{font-size:10px;opacity:.8;font-weight:800}
+.bpinfo{flex:1;min-width:0}.bpinfo h2{font-size:18px;font-weight:900;margin:0 0 2px}.bpinfo small{font-size:12px;opacity:.9;font-weight:700}
+.bpbar{height:10px;border-radius:6px;background:rgba(0,0,0,.3);margin-top:8px;overflow:hidden}.bpbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffd23f,#ff8a2a);transition:width .6s}
+.bpbtns{display:flex;gap:8px;margin:12px 0 4px}.bpbtns .btn{flex:1;margin:0;white-space:nowrap;font-size:15px;padding-left:8px;padding-right:8px}
+.bpprem{background:linear-gradient(135deg,#ffd23f,#ff8a2a)!important;color:#3a1a00!important;position:relative;overflow:hidden}
+.bpprem::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:bpsh 2.6s infinite}
+@keyframes bpsh{to{left:130%}}
+.bphead{display:grid;grid-template-columns:1fr 44px 1fr;gap:8px;margin:16px 0 8px;text-align:center;font-size:12px;font-weight:900;letter-spacing:.4px}
+.bphead span:first-child{opacity:.8}.bphead span:last-child{color:#ffd23f}
+.bprow{display:grid;grid-template-columns:1fr 44px 1fr;gap:8px;align-items:stretch;margin-bottom:8px}
+.bpn{position:relative;display:flex;align-items:center;justify-content:center}
+.bpn::before{content:'';position:absolute;left:50%;top:-8px;bottom:-8px;width:3px;margin-left:-1.5px;background:rgba(255,255,255,.14)}
+.bprow.reach .bpn::before{background:linear-gradient(#ffd23f,#ff8a2a)}
+.bpn i{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 14px Nunito,sans-serif;font-style:normal;background:#2b2f4a;color:#cbd0ff;border:2px solid rgba(255,255,255,.15)}
+.bprow.reach .bpn i{background:linear-gradient(135deg,#ffd23f,#ff8a2a);color:#3a1a00;border-color:#fff3}
+.bprow.ms .bpn i{width:40px;height:40px;font-size:16px;box-shadow:0 0 14px rgba(255,210,63,.7)}
+.bpc{border:0;border-radius:16px;padding:10px 6px;min-height:64px;color:#fff;font-family:Nunito,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(255,255,255,.08);position:relative}
+.bpc .bpi{font-size:24px;line-height:1}.bpc b{font-size:16px;font-weight:900}.bpc small{font-size:10px;font-weight:800;opacity:.85}
+.bprow.ms .bpc{min-height:76px;background:rgba(255,255,255,.13)}.bprow.ms .bpc .bpi{font-size:30px}
+.bpc.p{border:1.5px solid rgba(255,210,63,.5);background:linear-gradient(160deg,rgba(255,210,63,.18),rgba(255,138,42,.1))}
+.bpc.can{background:linear-gradient(135deg,#ff8a2a,#e0431f)!important;border-color:#ffd23f;box-shadow:0 0 16px rgba(255,138,42,.7);animation:advp 1.4s ease-in-out infinite}
+.bpc.done{background:linear-gradient(135deg,#2fbf71,#1b7a4a)!important;border-color:transparent}
+.bpc.plock{opacity:.6}.bpc.plock::after{content:'🔒';position:absolute;top:4px;right:6px;font-size:12px}
 /* 🎄 адвент */
 .adv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .adc{aspect-ratio:1;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -904,16 +924,16 @@ const G={
 deposit(){setTimeout(()=>{if((S.wt||'dep')==='dep'&&S.dm==='ton'&&$('#dep'))tonOpen()});return walletPage()},
 cases(){return casesPage()},
 drop(){dropOpen();return null},
-bpass(){const B=globalThis.STRELA.BP,b=U().bp||{xp:0,prem:0,cf:[],cp:[]},xp=b.xp||0,lv=Math.min(B.N,Math.floor(xp/B.PER)),into=lv>=B.N?B.PER:xp%B.PER;
- const cell=(t,i)=>{const l=i+1,T=t==='f'?B.F:B.P,done=(t==='f'?b.cf:b.cp).includes(l),can=l<=lv&&!done&&(t==='f'||b.prem),lock=t==='p'&&!b.prem;
-  return `<button class="bpc ${done?'done':can?'can':lock?'plock':'wait'}" ${can?`onclick="bpClaim('${t}',${l})"`:'disabled'}>${done?'✓ ':lock?'🔒 ':''}${bpRw(T[i])}</button>`};
- const rows=B.F.map((_,i)=>`<div class="bpr"><b>${i+1}</b>${cell('f',i)}${cell('p',i)}</div>`).join('');
+bpass(){const B=globalThis.STRELA.BP,b=U().bp||{xp:0,prem:0,cf:[],cp:[]},xp=b.xp||0,lv=Math.min(B.N,Math.floor(xp/B.PER)),into=lv>=B.N?B.PER:xp%B.PER,pct=Math.round(into/B.PER*100);
+ const cell=(t,i)=>{const l=i+1,r=(t==='f'?B.F:B.P)[i],done=(t==='f'?b.cf:b.cp).includes(l),can=l<=lv&&!done&&(t==='f'||b.prem),lock=t==='p'&&!b.prem;
+  const ic=r[0]?`<span class="bpi">⭐</span><b>${r[0]}</b>`:`<span class="bpi">🎫</span><b>${r[1]}</b>`;
+  return `<button class="bpc ${t==='p'?'p ':''}${done?'done':can?'can':lock?'plock':''}" ${can?`onclick="bpClaim('${t}',${l})"`:'disabled'}>${ic}<small>${done?'✓ Получено':can?'Забрать':l<=lv&&lock?'Нужен Премиум':'Ур. '+l}</small></button>`};
+ const rows=B.F.map((_,i)=>`<div class="bprow ${(i+1)%5===0?'ms ':''}${i+1<=lv?'reach':''}">${cell('f',i)}<div class="bpn"><i>${i+1}</i></div>${cell('p',i)}</div>`).join('');
  const any=B.F.some((_,i)=>i+1<=lv&&!b.cf.includes(i+1))||(b.prem&&B.P.some((_,i)=>i+1<=lv&&!b.cp.includes(i+1)));
- return `<h1>🏅 Батл-пасс</h1><p class="sub">Сезон до 7 января. Каждые ${B.PER} ★ оборота в играх = 1 уровень.</p>
- <div class="card"><div class="bpt"><b>Уровень ${lv} / ${B.N}</b><small>${lv>=B.N?'Максимум':fmt(into)+' / '+B.PER+' ★ до следующего'}</small></div><div class="bpbar"><i style="width:${Math.round(into/B.PER*100)}%"></i></div>
- ${b.prem?'<p class="sub" style="margin-top:8px">✅ Премиум активен</p>':`<button class="btn sand" style="margin-top:10px" onclick="bpBuy()">⭐ Премиум — ${B.PRICE} ★ (Telegram)</button>`}
- ${any?'<button class="btn" style="margin-top:8px" onclick="bpClaim()">Забрать все награды</button>':''}</div>
- <div class="bpr bph"><span>Ур.</span><span>Бесплатно</span><span>Премиум</span></div>${rows}`},
+ return `<div class="bph2"><div class="bpring" style="--p:${pct}%"><div><b>${lv}</b><small>уровень</small></div></div><div class="bpinfo"><h2>🏅 Батл-пасс</h2><small>${lv>=B.N?'Максимальный уровень!':fmt(into)+' / '+B.PER+' ★ до уровня '+(lv+1)}</small><div class="bpbar"><i style="width:${pct}%"></i></div></div></div>
+ <div class="bpbtns">${b.prem?'<div class="sub" style="flex:1;text-align:center;align-self:center;margin:0">✅ Премиум активен</div>':`<button class="btn bpprem" onclick="bpBuy()">⭐ Премиум · ${B.PRICE} ★</button>`}${any?'<button class="btn sand" onclick="bpClaim()">Забрать всё</button>':''}</div>
+ <p class="sub" style="margin:4px 0 0;text-align:center">Сезон до 7 января · каждые ${B.PER} ★ оборота = 1 уровень</p>
+ <div class="bphead"><span>БЕСПЛАТНО</span><span></span><span>👑 ПРЕМИУМ</span></div>${rows}`},
 advent(){const T=globalThis.STRELA.ADV,td=kyivParts().day,on=advActive(),o=U().adv||[];
  const cells=T.map((r,i)=>{const d=i+1,open=o.includes(d),today=on&&d===td,past=on&&d<td,rw=[r[0]?r[0]+'★':'',r[1]?r[1]+'🎫':''].filter(Boolean).join(' ');
   return `<button class="adc ${open?'open':today?'today':past?'miss':'lock'}" ${today&&!open?'onclick="openAdv()"':'disabled'}><b>${d}</b><small>${open?rw:today?'🎁':past?'—':'🔒'}</small></button>`}).join('');
