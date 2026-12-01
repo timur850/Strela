@@ -2,12 +2,12 @@
 // Здесь хранятся баланс, билеты и подарки игроков, и здесь же решается результат каждой игры.
 // Мини-апп только показывает анимацию того, что вернул сервер, поэтому подделать выигрыш нельзя.
 import "./site/logic.js";
-const { makeLogic, DEF_TASKS, EGGS, SLOT_BET, SLOT_SYMS, CRASH_K, isStar, LEVELS, CHICK_D } = globalThis.STRELA;
+const { ADV, makeLogic, DEF_TASKS, EGGS, SLOT_BET, SLOT_SYMS, CRASH_K, isStar, LEVELS, CHICK_D } = globalThis.STRELA;
 // онлайн по играм: кто был в игре за последние 5 минут (в памяти, без записи в базу)
 // 🎬 ДЕМО-режим внутри мини-аппа: у игрока отдельный виртуальный аккаунт (1000 ★), все игры выигрышные.
 // Хранилище демо — отдельное (префикс dm:), общие только настройки: статистика, турнир, лента, краш-раунд, реальные балансы не затрагиваются.
 const DEMO_START = 1000;
-const DEMO_OPS = new Set(["me", "case", "egg", "upgrade", "contract", "crash_state", "crash_bet", "crash_cash", "mines_bet", "mines_open", "mines_cash", "chick_state", "chick_bet", "chick_step", "chick_cash", "plinko", "dice", "slots", "sell", "sellall"]);
+const DEMO_OPS = new Set(["me", "case", "egg", "upgrade", "contract", "crash_state", "crash_bet", "crash_cash", "mines_bet", "mines_open", "mines_cash", "chick_state", "chick_bet", "chick_step", "chick_cash", "plinko", "dice", "slots", "sell", "sellall"]);   // advent сюда не входит: в демо календаря нет
 export function demoStore(real) {
   const own = k => (k === "settings" ? k : "dm:" + k);
   const strip = m => { const r = new Map(); for (const [k, v] of m) r.set(k.slice(3), v); return r; };
@@ -104,7 +104,7 @@ export class Game {
     return u;
   }
 
-  view(u) { return { bal: u.bal, tick: u.tick, inv: u.inv, done: u.done || {}, daily: u.daily || 0, shares: u.shares || 0, freeLock: u.freeLock || [], refQ: u.refQ || 0, refDaily: u.refDaily || 0, refD: { ref: u.refDaily || 0, ...(u.refD || {}) }, promoCase: u.promoCase || 0, refLock: u.refLock || [], refF: u.refF || 0, refNeed: REF_STEP * ((u.refWd || 0) + 1), refPaid: this.rwdPaid(u) ? 1 : 0, refMe: u.ref ? (u.refq ? 1 : 0) : -1, refWdFee: this.rwdFee(u), refCount: u.refCount || 0, refEarn: u.refEarn || 0, fdbOk: this.fdbOk(u), hunt: this.huntView(u), ps: u.ps || null, lvl: u.lvl || 0, nick: u.nick || null, hist: u.hist || [] }; }
+  view(u) { return { bal: u.bal, tick: u.tick, inv: u.inv, done: u.done || {}, daily: u.daily || 0, shares: u.shares || 0, freeLock: u.freeLock || [], refQ: u.refQ || 0, refDaily: u.refDaily || 0, refD: { ref: u.refDaily || 0, ...(u.refD || {}) }, promoCase: u.promoCase || 0, refLock: u.refLock || [], refF: u.refF || 0, refNeed: REF_STEP * ((u.refWd || 0) + 1), refPaid: this.rwdPaid(u) ? 1 : 0, refMe: u.ref ? (u.refq ? 1 : 0) : -1, refWdFee: this.rwdFee(u), refCount: u.refCount || 0, refEarn: u.refEarn || 0, fdbOk: this.fdbOk(u), hunt: this.huntView(u), ps: u.ps || null, lvl: u.lvl || 0, nick: u.nick || null, hist: u.hist || [], adv: u.adv || [] }; }
 
   // рефералы: новый игрок пришёл по ссылке → привязываем. Билеты пригласившему — только когда друг пополнит от 50 ★
   // (защита от накрутки фейк-аккаунтами)
@@ -506,6 +506,17 @@ export class Game {
   demoPool(cost) { const p = this.L.prizePool(cost); return p.length ? p.reduce((a, b) => (b.price > a.price ? b : a)) : null; }
 
   op_me() { return {}; }
+  // 🎄 адвент-календарь: одно окошко в день, только сегодняшнее, 1–24 декабря 2026 (по Киеву); пропущенный день не забрать
+  async op_advent(u) {
+    const m = dayKey().match(/^2026-12-(\d\d)$/);
+    if (!m) fail("Календарь работает с 1 по 24 декабря");
+    const day = +m[1]; if (day > 24) fail("Календарь закончился — с Новым годом! 🎄");
+    u.adv = u.adv || []; if (u.adv.includes(day)) fail("Сегодняшнее окошко уже открыто");
+    const [st, tk] = (ADV[day - 1] || [0, 0]).map(x => Math.max(0, Math.round(+x || 0)));
+    u.adv.push(day); u.bal += st; u.tick += tk;
+    await this.stat("adv", st); await this.gday(0, st, "bonus");
+    return { day, stars: st, tickets: tk };
+  }
   async op_level_claim(u) {                      // забрать награду за следующий достигнутый уровень
     const next = (u.lvl || 0) + 1, L = LEVELS[next], t = (u.ps && u.ps.t) || 0;
     if (!L) fail("Максимальный рейтинг уже получен");

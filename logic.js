@@ -165,5 +165,7 @@ function digRun(rand,K,tp,force){const p=digTierP(tp),r=rand();const tier=force!
 function digPay(ev,bet,unit){let s=0;for(const e of ev)if(e.e==='b'&&e.v)s+=e.v;return Math.round(bet*s*unit)}
 /* уровни игрока: по обороту (сумме ставок), награда за каждый новый уровень */
 const LEVELS=[['Рейтинг 1',0,0],['Рейтинг 2',1000,10],['Рейтинг 3',5000,40],['Рейтинг 4',20000,150],['Рейтинг 5',60000,400],['Рейтинг 6',200000,1200],['Рейтинг 7',600000,3500]];
-G.STRELA={NFT_LIST,LEVELS,CHICK_D,digGen,digSim,digPhys,DIG_DT,DIG_W,digRun,digPay,DIG_KS,DIG_TIER,DIG_VAL,digM,digTierP,makeLogic,DEF_TASKS,GIFT_LIST,REG_LIST,CASE_DEF,FREE_DEF,EGGS,PM0,SLOT_SYMS,PVP_BETS,SLOT_BET,CRASH_K,isStar,MODEL_LIST,NFT_TON};
+/* 🎄 адвент-календарь: награды по дням 1–24 декабря [звёзды, билеты]. Итого ≈184 ★ + 4 🎫 на игрока */
+const ADV=[[3,0],[3,0],[5,0],[5,0],[5,0],[0,1],[5,0],[5,0],[6,0],[6,0],[6,0],[10,1],[6,0],[7,0],[7,0],[8,0],[8,0],[0,2],[9,0],[9,0],[10,0],[10,0],[11,0],[40,0]];
+G.STRELA={ADV,NFT_LIST,LEVELS,CHICK_D,digGen,digSim,digPhys,DIG_DT,DIG_W,digRun,digPay,DIG_KS,DIG_TIER,DIG_VAL,digM,digTierP,makeLogic,DEF_TASKS,GIFT_LIST,REG_LIST,CASE_DEF,FREE_DEF,EGGS,PM0,SLOT_SYMS,PVP_BETS,SLOT_BET,CRASH_K,isStar,MODEL_LIST,NFT_TON};
 })(globalThis);
