@@ -27,7 +27,7 @@ const GAME_IDS = new Set(["app", "chick", "cases", "crash", "mines", "plinko", "
 function onMark(g, uid, staff) { if (staff || !GAME_IDS.has(g) || !uid || uid === "0") return; let m = ONLINE.get(g); if (!m) ONLINE.set(g, m = new Map()); m.set(String(uid), Date.now()); }
 function onCounts() { const now = Date.now(), o = {}; for (const [g, m] of ONLINE) { for (const [u, t] of m) if (now - t > ON_TTL) m.delete(u); if (m.size) o[g] = m.size; } return o; }
 const REF_MIN_DEP = 15;   // со скольки ★ пополнения друга пригласивший получает 5 🎫
-const REF_STEP = 10;   // реф-кейс Friends: 1-й вывод выигрыша — 10 друзей с NFT или Premium, 2-й — 20, 3-й — 30…
+const REF_STEP = 4;   // реф-кейс Friends: 1-й вывод выигрыша — 4 друга с NFT или Premium, 2-й — 8, 3-й — 12…
 const bpActive = () => { const k = dayKey(); return k >= BP.FROM && k <= BP.TO; };   // сезон батл-пасса (по Киеву)
 const LUCK_Q = 0.15;      // 🍀 «Удача»: с шансом 15% приз кейса — лучший из двух бросков (≈ +6 п.п. к RTP на время действия)
 const LUCK_MAX_MIN = 30; // потолок накопленной удачи, минут
@@ -1177,7 +1177,7 @@ export class Game {
       const r = await this.s.get("u:" + String(d.id || "")); if (!r) fail("Игрок не найден");
       const ids = (r.refs || []).slice().reverse();
       const list = (await Promise.all(ids.map(async id => { const f = await this.s.get("u:" + id); return f ? { id, mul: f.refMul || (await this.multiRef(f, id)), n: f.name || "", q: !!f.refq, why: f.refWhy || "", at: f.refAt || 0, open: !!f.rOpen, fc: !!f.refFc, fcAt: f.refFcAt || 0, ban: !!f.refBan, dep: f.depTot || 0, seen: f.seen || 0 } : { id, gone: 1 }; }))).filter(x => !x.gone);
-      return { ok: true, id: String(d.id), n: r.name || "", refCount: r.refCount || 0, refQ: r.refQ || 0, refF: r.refF || 0, refNeed: 10 * ((r.refWd || 0) + 1), refWd: r.refWd || 0, list };
+      return { ok: true, id: String(d.id), n: r.name || "", refCount: r.refCount || 0, refQ: r.refQ || 0, refF: r.refF || 0, refNeed: REF_STEP * ((r.refWd || 0) + 1), refWd: r.refWd || 0, list };
     }
     if (op === "refundo") {                       // снять засчитанного друга (накрутка): у пригласившего −1, повторно не засчитается
       const f = await this.s.get("u:" + String(d.id || "")); if (!f || !f.ref) fail("Это не приглашённый игрок");
