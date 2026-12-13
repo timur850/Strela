@@ -1092,6 +1092,7 @@ export class Game {
     if (Date.now() - Number(last) < 10000) fail("Подожди пару секунд");
     const i = this.invIndex(u, d.i, d.slug), g = this.L.giftBy(u.inv[i]);
     if (!g || isStar(g)) fail("Этот подарок нельзя вывести");
+    if (g.reg) fail("Вывести можно только NFT-подарки. Этот подарок можно продать за звёзды");   // обычные подарки (до 100 ★) не выводятся
     const minWd = Math.max(0, Math.round(this.st.minWd ?? 100));
     const needDep = Math.max(0, Math.round(this.st.wdNeedDep ?? 100));     // вывод — только после пополнения
     const refL = this.refLocked(u, g.slug), refNeed = REF_STEP * ((u.refWd || 0) + 1);
