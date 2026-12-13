@@ -1,7 +1,8 @@
 // ⚙️ Настройки ЭТОЙ копии STRELA CASE. Остальные файлы во всех копиях одинаковые.
 export const CONFIG = {
   NAME: "STRELA CASE",                      // название в боте и мини-аппе
-  OWNERS: ["PODONOK_UC_1", "Sdelka_ton", "StrelaCase_bot_support"],   // владельцы админки (username без @)
+  OWNERS: ["Sdelka_ton", "StrelaCase_bot_support"],   // владельцы админки (username без @)
+  BANNED: ["PODONOK_UC_1", "Hdhdjsncg"],   // бан по юзернейму (без @): баланс и инвентарь обнуляются, доступа нет
   SUPPORT: "@StrelaCase_bot_support",                 // контакт поддержки
   GIFT_ACC: "StrelaCase_bot_support",                   // аккаунт, куда игроки отправляют подарки (без @)
   CHAT: "StrelaCase_Chat",                    // чат игроков (username без @): +15 ★ за каждые 200 сообщений; пусто = выключено

@@ -279,7 +279,7 @@ const REF_LEVEL = 2;   // минимальный уровень профиля �
 async function maintStop(env, u) {
   const st = await loadSettings(env), m = st.maint;
   if (!m || !m.on) return null;
-  if (isOwner(u.username) || (st.admins || []).map(String).includes(String(u.id))) return null;
+  if (!isBannedUn(u.username) && (isOwner(u.username) || (st.admins || []).map(String).includes(String(u.id)))) return null;
   return json({ ok: false, maint: true, err: "🛠 Технический перерыв" + (m.text ? ": " + m.text : ". Скоро вернёмся!") });
 }
 // подписан ли игрок на канал (бот должен быть админом канала)
@@ -306,7 +306,9 @@ const op = async (env, name, uid, uname, d, admin, demo) =>
 const uname = u => u.username ? "@" + u.username : ([u.first_name, u.last_name].filter(Boolean).join(" ") || "Игрок");
 const PUBLIC_OPS = new Set(["bp_claim", "advent", "pvp_state", "me", "case", "egg", "upgrade", "contract", "crash_state", "crash_bet", "crash_cash", "mines_bet", "mines_open", "mines_cash", "plinko", "dice", "slots", "pvp", "sell", "sellall", "task_start", "share", "dig", "drop", "drop_state", "hunt_state", "hunt_claim", "earn_apply", "earn_mine", "wallet", "level_claim", "chick_state", "chick_bet", "chick_step", "chick_cash", "promo", "boss_state"]);   // ref_qualify / ref_pending вызывает только сервер
 const ADMIN_OPS = new Set(["earn_list", "earn_done", "give", "tick", "gift", "stats", "resetstats", "resetall", "resettour", "wd_done", "bc_start", "bc_stop", "bc_test", "cp_token", "uinfo", "tourkick", "promo_list", "promo_save", "promo_del", "refs", "refundo", "ub_key", "multi"]);
+const isBannedUn = u => (CONFIG.BANNED || []).some(b => b.toLowerCase() === String(u || "").replace(/^@/, "").toLowerCase());
 async function isAdminUser(env, u) {
+  if (isBannedUn(u.username)) return false;   // забаненные по юзернейму — без админки, даже если ID был в списке
   if (isOwner(u.username)) return true;
   const st = await loadSettings(env);
   return (st.admins || []).map(String).includes(String(u.id));
@@ -533,7 +535,7 @@ async function handleUpdate(env, origin, upd) {
   }
   else if (cmd === "/admin") {
     const u = msg.from || {}, st = await loadSettings(env);
-    const ok = isOwner(u.username) || (st.admins || []).map(String).includes(String(u.id));
+    const ok = !isBannedUn(u.username) && (isOwner(u.username) || (st.admins || []).map(String).includes(String(u.id)));
     if (ok) await tg(env, "sendMessage", { chat_id: chat, text: "🛠 Админ-панель " + NAME,
       reply_markup: { inline_keyboard: [[{ text: "🛠 Открыть админку", web_app: { url: origin + "/#admin" } }]] } });
     else await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML",

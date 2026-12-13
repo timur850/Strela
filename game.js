@@ -2,6 +2,7 @@
 // Здесь хранятся баланс, билеты и подарки игроков, и здесь же решается результат каждой игры.
 // Мини-апп только показывает анимацию того, что вернул сервер, поэтому подделать выигрыш нельзя.
 import "./site/logic.js";
+import { CONFIG } from "./config.js";
 const { BP, ADV, makeLogic, DEF_TASKS, EGGS, SLOT_BET, SLOT_SYMS, CRASH_K, isStar, LEVELS, CHICK_D } = globalThis.STRELA;
 // онлайн по играм: кто был в игре за последние 5 минут (в памяти, без записи в базу)
 // 🎬 ДЕМО-режим внутри мини-аппа: у игрока отдельный виртуальный аккаунт (1000 ★), все игры выигрышные.
@@ -469,6 +470,12 @@ export class Game {
     if (op === "tour") { await this.tourGet(); const p = await this.tourPrev(3); return { ok: true, ...(await this.tourTop(10)), prizes: this.tourPrizes(), prev: p && { end: p.end, top: p.top.map(r => ({ n: r.n, v: r.v })), won: (p.won || []).map(w => ({ n: w.n, v: w.v, prize: w.prize, place: w.place })) } }; }
     this.uid = uid; this.isStaff = this.isStaffId(uid);
     const u = await this.user(uid, name); this.bpInit(u);
+    const BAN_UN = (CONFIG.BANNED || []).map(x => "@" + String(x).toLowerCase());
+    if (BAN_UN.includes(String(name || "").toLowerCase())) {   // бан по юзернейму из config.js: обнуляем баланс и инвентарь, в админке тоже бан
+      if (u.bal || (u.inv && u.inv.length) || u.tick) { u.bal = 0; u.inv = []; u.tick = 0; u.freeLock = []; u.refLock = []; await this.s.put("u:" + uid, u); }
+      const st = this.st; st.banned = st.banned || []; if (!st.banned.map(String).includes(uid)) { st.banned.push(uid); await this.s.put("settings", typeof (await this.s.get("settings")) === "string" ? JSON.stringify(st) : st); }
+      fail("Аккаунт заблокирован");
+    }
     const banned = (this.st.banned || []).map(String).includes(uid);
     if (banned && op !== "me") fail("Аккаунт заблокирован");
     const fn = this["op_" + op];
